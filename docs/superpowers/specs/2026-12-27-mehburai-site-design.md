@@ -127,12 +127,35 @@ kalır. Ölçüm (2026-12-27, gerçek model): sıradan mesaj 2-11, geçmişi dol
 - Cloudflare hesabı ücretsiz planda kalır; sınır aşılırsa para kesilmez,
   istek reddedilir.
 
+## Görseller (v1.1.0)
+
+Yazı kutusundaki `+` düğmesi iki seçenek açar:
+
+- **Fotoğraf ekle:** Tarayıcı fotoğrafı en çok 1024 piksele küçültüp yeniden JPEG yapar; konum gibi
+  gizli bilgiler böylece silinir. Gemma fotoğrafa bakıp cevap verir. Her istekte yalnızca son görsel gider.
+- **Görsel oluştur:** `@cf/black-forest-labs/flux-2-klein-4b`, 1024×1024. `flux-1-schnell` de denendi;
+  aynı boyutta daha pahalıydı (173'e karşı 104 neuron).
+
+Çizimde üç güvenlik adımı vardır: Gemma isteği denetleyip İngilizceye çevirir (anlaşılmayan cevap ret
+sayılır), çizim modeline "çocuklara uygun" talimatı eklenir, çizilen resim gösterilmeden önce Gemma'ya
+bir daha sorulur. Gerçek kişiler çizilmez.
+
+| Sınır | Değer |
+|---|---|
+| Kişi başı günlük görsel | 5 (20 mesajın içinden) |
+| Bir görselin site hakkından düşen payı | 4 mesaj (128 neuron; ölçülen yaklaşık 110) |
+| Reddedilen istek | 1 mesaj |
+
+Görseller sunucuda saklanmaz; ziyaretçinin tarayıcısında (IndexedDB) durur, sohbet silinince silinir.
+
 ## Hata durumları
 
 | Durum | Ziyaretçinin gördüğü |
 |---|---|
 | Kişisel hak bitti | "Bugünlük 20 mesajın bitti. Yarın gel ya da uygulamayı indir." |
 | Site hakkı bitti | "Site bugünlük doldu. Yarın gel ya da uygulamayı indir." |
+| Görsel hakkı bitti | "Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin." |
+| Uygun olmayan çizim isteği | "Bunu çizemem. Başka bir şey dene." |
 | Mesaj çok uzun | Gönderilmez, karakter sayısı gösterilir |
 | İnternet yok / servis hatası | "Cevap alınamadı" ve "Tekrar dene" düğmesi; mesaj kaybolmaz |
 

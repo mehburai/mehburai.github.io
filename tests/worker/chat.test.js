@@ -33,6 +33,18 @@ describe('handleChat', () => {
     expect(input.messages).toEqual([{ role: 'system', content: SYSTEM_PROMPT }, u('selam')]);
   });
 
+  it('fotoğrafı modele resim olarak verir', async () => {
+    const image = 'data:image/jpeg;base64,AAAA';
+    await handleChat(post([{ ...u('bu ne?'), image }]), env);
+    expect(env.AI.run.mock.calls[0][1].messages[1]).toEqual({
+      role: 'user',
+      content: [
+        { type: 'text', text: 'bu ne?' },
+        { type: 'image_url', image_url: { url: image } },
+      ],
+    });
+  });
+
   it('modelin akışını değiştirmeden geçirir', async () => {
     const res = await handleChat(post([u('selam')]), env);
     expect(res.status).toBe(200);
@@ -71,7 +83,7 @@ describe('handleChat', () => {
     ['boş liste', JSON.stringify({ messages: [] }), 400, 'bad_request'],
     ['bozuk JSON', '{bozuk', 400, 'bad_request'],
     ['uzun mesaj', JSON.stringify({ messages: [u('a'.repeat(1001))] }), 413, 'too_long'],
-    ['64 KB üstü gövde', 'a'.repeat(64 * 1024 + 1), 413, 'too_long'],
+    ['sınırı aşan gövde', 'a'.repeat(700 * 1024 + 1), 413, 'too_long'],
   ])('hatalı istek haktan düşmez: %s', async (_, body, status, error) => {
     const res = await handleChat(postRaw(body), env);
     expect([res.status, await res.json()]).toEqual([status, { error }]);

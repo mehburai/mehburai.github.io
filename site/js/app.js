@@ -1,12 +1,16 @@
-import { ChatError, sendChat } from './api.js';
+import { ChatError, drawImage, sendChat } from './api.js';
 import { API_URL, DOWNLOAD_URL, MAX_MESSAGE } from './config.js';
+import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
 import { createStore } from './storage.js';
 
 const COUNTER_FROM = MAX_MESSAGE - 200;
-const LIMITS = {
+// Tekrar denemenin işe yaramayacağı durumlar.
+const FINAL = {
   user_limit: 'Bugünlük 20 mesajın bitti. Yarın gel ya da uygulamayı indir.',
   site_limit: 'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.',
+  image_limit: 'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.',
+  unsafe: 'Bunu çizemem. Başka bir şey dene.',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -31,17 +35,25 @@ let currentId = null;
 let active = null;
 // Cevabı alınamayan sohbetler: id -> { code, text (gelen kısım) }.
 const failures = new Map();
+// + düğmesiyle seçilen: eklenmiş fotoğraf { blob, url } veya görsel oluşturma.
+let photo = null;
+let drawing = false;
+let photoFailed = false;
 
 // --- Gönderme ---
 
-function send(text) {
+// draw: çizim isteği, image: eklenen fotoğraf (Blob).
+function send(text, { draw, image } = {}) {
   const content = text.trim();
   if (!API_URL || active || !content || content.length > MAX_MESSAGE) return false;
   const chat = (currentId && store.get(currentId)) || store.create();
   // Yarım cevabın ardından yeni mesaj yazıldı: gelen kısım konuşmada kalsın.
   const partial = failures.get(chat.id)?.text;
   if (partial?.trim()) store.append(chat.id, { role: 'assistant', content: partial });
-  store.append(chat.id, { role: 'user', content });
+  const message = { role: 'user', content };
+  if (draw) message.draw = true;
+  if (image) images.put((message.image = crypto.randomUUID()), image);
+  store.append(chat.id, message);
   currentId = chat.id;
   answer(chat.id);
   return true;
@@ -58,17 +70,26 @@ async function answer(chatId) {
   focusInput();
 
   let code = null;
+  const reply = { role: 'assistant' };
+  const { messages: history } = store.get(chatId);
+  const { draw, content: prompt } = history.at(-1);
   try {
-    await sendChat({
-      messages: store.get(chatId).messages,
-      signal: run.controller.signal,
-      onText(part) {
-        run.text += part;
-        if (currentId === chatId) scheduleTail();
-      },
-    });
+    if (draw) {
+      const picture = await drawImage({ prompt, signal: run.controller.signal });
+      Object.assign(reply, { content: prompt, draw: true, image: crypto.randomUUID() });
+      if (store.get(chatId)) images.put(reply.image, picture);
+    } else {
+      await sendChat({
+        messages: history,
+        signal: run.controller.signal,
+        onText(part) {
+          run.text += part;
+          if (currentId === chatId) scheduleTail();
+        },
+      });
+    }
     // Boş cevap kaydedilirse API sonraki mesajları reddeder; hata sayılır.
-    if (!run.text.trim()) code = 'service';
+    if (!draw && !run.text.trim()) code = 'service';
   } catch (error) {
     if (run.controller.signal.aborted) code = run.text.trim() ? null : 'stopped';
     else code = error instanceof ChatError ? error.code : 'service';
@@ -79,7 +100,7 @@ async function answer(chatId) {
   if (document.activeElement === $('stop')) focusInput();
   if (code) failures.set(chatId, { code, text: run.text });
   // Sohbet bu arada silindiyse append hiçbir şey yazmaz.
-  else store.append(chatId, { role: 'assistant', content: run.text });
+  else store.append(chatId, { content: run.text, ...reply });
   render();
 }
 
@@ -136,7 +157,7 @@ function renderThread(chat) {
 
   const stick = nearEnd();
   for (const message of chat?.messages.slice(messages.childElementCount) ?? []) {
-    messages.append(messageElement(message.role, message.content));
+    messages.append(messageElement(message));
   }
   renderTail(chat);
   if (stick || switched) scrollToEnd();
@@ -147,20 +168,20 @@ function renderTail(chat) {
   tail.replaceChildren();
   if (!chat) return;
   if (active?.chatId === chat.id) {
-    const live = messageElement('assistant', active.text);
+    const live = messageElement({ role: 'assistant', content: active.text });
     live.classList.add('live');
-    if (!active.text) live.append(typingElement());
+    if (!active.text) live.append(typingElement(chat.messages.at(-1).draw ? 'Çiziyorum' : 'Cevap geliyor'));
     tail.append(live);
     return;
   }
   if (chat.messages.at(-1).role !== 'user') return;
 
   const { code, text } = failures.get(chat.id) ?? {};
-  if (text) tail.append(messageElement('assistant', text));
+  if (text) tail.append(messageElement({ role: 'assistant', content: text }));
   const box = element('div', 'failure');
   box.setAttribute('role', 'alert');
   box.append(element('p', '', failureText(code)));
-  if (!LIMITS[code] && API_URL) {
+  if (!FINAL[code] && API_URL) {
     const retry = element('button', 'button outline small', 'Tekrar dene');
     retry.type = 'button';
     // Başka sohbete cevap gelirken ikinci istek açılmaz.
@@ -172,7 +193,7 @@ function renderTail(chat) {
 }
 
 function failureText(code) {
-  if (LIMITS[code]) return LIMITS[code];
+  if (FINAL[code]) return FINAL[code];
   if (code === 'stopped') return 'Cevabı durdurdun.';
   if (code === 'interrupted') return 'Cevap yarıda kesildi.';
   if (code === undefined) return 'Bu mesaj cevapsız kaldı.';
@@ -198,28 +219,63 @@ function renderComposer() {
   const tooLong = length > MAX_MESSAGE;
   $('send').hidden = here;
   $('stop').hidden = !here;
-  $('send').disabled = !API_URL || elsewhere || length === 0 || tooLong;
+  $('send').disabled = !API_URL || elsewhere || (length === 0 && !photo) || tooLong;
+  $('plus').disabled = !API_URL;
+  $('attached').hidden = !photo && !drawing;
+  $('attached-text').textContent = drawing ? 'Görsel oluştur' : 'Fotoğraf eklendi';
+  $('photo-preview').hidden = !photo;
+  if (photo) $('photo-preview').src = photo.url;
   examples.forEach((button) => (button.disabled = !API_URL || elsewhere));
   $('counter').hidden = length < COUNTER_FROM;
   $('counter').textContent = `${length}/${MAX_MESSAGE}`;
   $('counter').classList.toggle('over', tooLong);
   input.setAttribute('aria-invalid', String(tooLong));
   if (API_URL) {
-    $('note').textContent = elsewhere
-      ? 'Diğer sohbette cevap geliyor. Bitince buradan yazabilirsin.'
-      : 'Mesajların internetteki bir servise gider, özel bilgi yazma.';
+    input.placeholder = drawing ? 'Ne çizeyim?' : photo ? 'Fotoğraf hakkında bir şey sor' : 'Bir şey sor';
+    const note = noteText(elsewhere);
+    // Aynı yazı yeniden yazılırsa ekran okuyucu her tuşta tekrar okur.
+    if ($('note').textContent !== note) $('note').textContent = note;
   }
 }
 
-function messageElement(role, content) {
+function noteText(elsewhere) {
+  if (photoFailed) return 'Bu dosya açılamadı. JPG ya da PNG dene.';
+  if (elsewhere) return 'Diğer sohbette cevap geliyor. Bitince buradan yazabilirsin.';
+  if (photo) return 'Fotoğraf internetteki bir servise gider. Yüzün, adın ya da özel bilgiler görünmesin.';
+  if (drawing) return 'Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.';
+  return 'Mesajların internetteki bir servise gider, özel bilgi yazma.';
+}
+
+function messageElement({ role, content, image, draw }) {
   const box = element('div', `message ${role}`);
-  if (role === 'user') box.textContent = content;
+  if (role === 'user') {
+    if (image) box.append(imageElement(image, 'photo', 'Eklediğin fotoğraf'));
+    box.append(content);
+  } else if (draw) box.append(imageElement(image, 'picture', content));
   else box.append(renderMarkdown(content));
   return box;
 }
 
-function typingElement() {
-  const box = element('p', 'typing muted', 'Cevap geliyor');
+// Görsel tarayıcı deposundan sonradan gelir; yeri CSS'te ayrıldığı için sayfa kaymaz.
+function imageElement(id, className, alt) {
+  const figure = element('div', className);
+  const img = element('img');
+  img.alt = alt;
+  figure.append(img);
+  images.urlOf(id).then((url) => {
+    if (!url) return figure.replaceChildren(element('p', 'muted', 'Bu görsel artık tarayıcında yok.'));
+    img.src = url;
+    if (className !== 'picture') return;
+    const save = element('a', 'button outline small', 'Kaydet');
+    save.href = url;
+    save.download = 'mehburai.jpg';
+    figure.append(save);
+  });
+  return figure;
+}
+
+function typingElement(text) {
+  const box = element('p', 'typing muted', text);
   const dots = element('span', 'dots');
   dots.append(element('i'), element('i'), element('i'));
   box.append(dots);
@@ -267,6 +323,7 @@ async function removeChat(id, title) {
   if (!(await confirmDelete(`“${title}” sohbeti silinsin mi?`, 'Sil'))) return;
   if (active?.chatId === id) active.controller.abort();
   failures.delete(id);
+  images.remove((store.get(id)?.messages ?? []).flatMap((m) => m.image ?? []));
   store.remove(id);
   render();
   $('new-chat').focus();
@@ -276,6 +333,7 @@ async function clearChats() {
   if (!(await confirmDelete('Bütün sohbetler silinsin mi?', 'Hepsini sil'))) return;
   active?.controller.abort();
   failures.clear();
+  images.clear();
   store.clear();
   render();
   $('new-chat').focus();
@@ -290,6 +348,35 @@ function confirmDelete(text, action) {
   return new Promise((resolve) => {
     dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
   });
+}
+
+// --- + düğmesi ---
+
+function togglePlus(open) {
+  $('plus-menu').hidden = !open;
+  $('plus').setAttribute('aria-expanded', String(open));
+}
+
+// Eklenmiş fotoğrafı ve çizim seçimini kaldırır.
+function detach() {
+  if (photo) URL.revokeObjectURL(photo.url);
+  photo = null;
+  drawing = false;
+  photoFailed = false;
+}
+
+async function attachPhoto(file) {
+  detach();
+  try {
+    const blob = await images.toJpeg(file);
+    // Küçültme sürerken başka bir seçim yapılmış olabilir.
+    detach();
+    photo = { blob, url: URL.createObjectURL(blob) };
+  } catch {
+    photoFailed = true;
+  }
+  renderComposer();
+  focusInput();
 }
 
 // --- Telefondaki menü ---
@@ -316,7 +403,9 @@ function closeMenu() {
 // --- Olaylar ---
 
 function submit() {
-  if (!send(input.value)) return;
+  const text = input.value.trim() || (photo ? 'Bu fotoğrafta ne var?' : '');
+  if (!send(text, { draw: drawing, image: photo?.blob })) return;
+  detach();
   input.value = '';
   fitInput();
   renderComposer();
@@ -335,6 +424,32 @@ input.addEventListener('input', () => {
   fitInput();
   renderComposer();
 });
+$('plus').addEventListener('click', () => togglePlus($('plus-menu').hidden));
+$('add-photo').addEventListener('click', () => {
+  togglePlus(false);
+  $('file').click();
+});
+$('file').addEventListener('change', (event) => {
+  const [file] = event.target.files;
+  // Aynı dosya kaldırılıp yeniden seçilebilsin.
+  event.target.value = '';
+  if (file) attachPhoto(file);
+});
+$('draw').addEventListener('click', () => {
+  togglePlus(false);
+  detach();
+  drawing = true;
+  renderComposer();
+  input.focus();
+});
+$('detach').addEventListener('click', () => {
+  detach();
+  renderComposer();
+  $('plus').focus();
+});
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('#plus, #plus-menu')) togglePlus(false);
+});
 $('stop').addEventListener('click', () => {
   active?.controller.abort();
   focusInput();
@@ -349,7 +464,11 @@ menu.addEventListener('click', openMenu);
 $('backdrop').addEventListener('click', closeMenu);
 document.addEventListener('keydown', (event) => {
   // Açık bir kutu varsa Esc önce onu kapatır.
-  if (event.key === 'Escape' && !document.querySelector('dialog[open]')) closeMenu();
+  if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+  if (!$('plus-menu').hidden) {
+    togglePlus(false);
+    $('plus').focus();
+  } else closeMenu();
 });
 narrow.addEventListener('change', closeMenu);
 

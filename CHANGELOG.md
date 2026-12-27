@@ -5,6 +5,10 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 
 ## [Unreleased]
 
+### Eklendi
+- Yazı kutusuna `+` düğmesi geldi: fotoğraf ekleyip hakkında soru sorulabilir, yazıyla görsel oluşturulabilir (günde 5).
+- Çizim istekleri ve çizilen resimler çocuklara uygunluk için denetlenir; fotoğraflar küçültülür ve konum bilgisi silinir.
+
 ## [1.0.0] - 2026-12-27
 
 ### Eklendi

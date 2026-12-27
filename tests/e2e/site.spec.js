@@ -357,6 +357,176 @@ test.describe('sohbet listesi', () => {
   });
 });
 
+test.describe('artı düğmesi', () => {
+  const IMAGE_API = 'http://localhost:8787/api/image';
+  const PHOTO = 'site/img/logo.webp';
+  const plus = (page) => page.getByRole('button', { name: 'Fotoğraf ekle veya görsel oluştur' });
+  const choose = async (page, name) => {
+    await plus(page).click();
+    await page.getByRole('button', { name, exact: true }).click();
+  };
+  const attach = async (page, file = PHOTO) => {
+    const chooser = page.waitForEvent('filechooser');
+    await choose(page, 'Fotoğraf ekle');
+    await (await chooser).setFiles(file);
+  };
+
+  // Sahte çizim: gerçek bir JPEG döner, gelen istekleri biriktirir.
+  async function mockImage(page, reply) {
+    const prompts = [];
+    await page.route(IMAGE_API, async (route) => {
+      prompts.push(route.request().postDataJSON().prompt);
+      const image = await page.evaluate(() => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+        canvas.getContext('2d').fillRect(0, 0, 64, 64);
+        return canvas.toDataURL('image/jpeg').split(',')[1];
+      });
+      const headers = { 'Access-Control-Allow-Origin': '*' };
+      await route.fulfill({ headers, ...(reply ?? { body: JSON.stringify({ image }) }) });
+    });
+    return prompts;
+  }
+  // Görsel tarayıcı deposundan biraz sonra gelir.
+  const width = (img) => expect.poll(() => img.evaluate((node) => node.naturalWidth));
+
+  test('fotoğraf küçültülüp soruyla gider, sonraki soruda da hatırlanır, yenileyince durur', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    const requests = await mockApi(page, full('Bir logo.'), full('Mavi.'));
+    await page.goto('/');
+    await attach(page);
+    await expect(page.getByText('Fotoğraf eklendi')).toBeVisible();
+    await expect(page.getByText(/Yüzün, adın ya da özel bilgiler görünmesin/)).toBeVisible();
+    await ask(page, 'Bu ne?');
+    await expect(chat(page).getByText('Bir logo.')).toBeVisible();
+    await expect(page.getByText('Fotoğraf eklendi')).toBeHidden();
+    expect(requests[0]).toEqual([{ role: 'user', content: 'Bu ne?', image: expect.stringMatching(/^data:image\/jpeg;base64,/) }]);
+    expect(requests[0][0].image.length).toBeLessThan(600_000);
+
+    await ask(page, 'Rengi ne?');
+    await expect(chat(page).getByText('Mavi.')).toBeVisible();
+    expect(requests[1].map((m) => Boolean(m.image))).toEqual([true, false, false]);
+
+    await page.reload();
+    await openSidebar(page);
+    await chatItem(page, 'Bu ne?').click();
+    await width(chat(page).getByRole('img', { name: 'Eklediğin fotoğraf' })).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('yazı yazmadan da fotoğraf gönderilir, eklenen fotoğraf kaldırılabilir', async ({ page }) => {
+    const requests = await mockApi(page, full('Bir logo.'));
+    await page.goto('/');
+    await attach(page);
+    await page.getByRole('button', { name: 'Kaldır' }).click();
+    await expect(sendButton(page)).toBeDisabled();
+    await attach(page);
+    await sendButton(page).click();
+    await expect(chat(page).getByText('Bir logo.')).toBeVisible();
+    expect(requests[0][0].content).toBe('Bu fotoğrafta ne var?');
+  });
+
+  test('resim olmayan dosya eklenmez', async ({ page }) => {
+    await mockApi(page, full('x'));
+    await page.goto('/');
+    await attach(page, { name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('resim değil') });
+    await expect(page.getByText('Bu dosya açılamadı. JPG ya da PNG dene.')).toBeVisible();
+    await expect(sendButton(page)).toBeDisabled();
+  });
+
+  test('görsel çizilir, kaydedilir, yenileyince durur ve hakkında soru sorulur', async ({ page }) => {
+    const prompts = await mockImage(page);
+    const requests = await mockApi(page, full('Siyah bir kare.'));
+    await page.goto('/');
+    await choose(page, 'Görsel oluştur');
+    await expect(input(page)).toHaveAttribute('placeholder', 'Ne çizeyim?');
+    await ask(page, 'Uzayda kedi');
+    const picture = chat(page).getByRole('img', { name: 'Uzayda kedi' });
+    await expect(picture).toBeVisible();
+    await width(picture).toBe(64);
+    expect(prompts).toEqual(['Uzayda kedi']);
+    const download = page.waitForEvent('download');
+    await chat(page).getByRole('link', { name: 'Kaydet' }).click();
+    expect((await download).suggestedFilename()).toBe('mehburai.jpg');
+    // Çizimden sonra yazı kutusu normal sohbete döner.
+    await expect(input(page)).toHaveAttribute('placeholder', 'Bir şey sor');
+
+    await page.reload();
+    await openSidebar(page);
+    await chatItem(page, 'Uzayda kedi').click();
+    await width(picture).toBe(64);
+    await ask(page, 'Bu görselde ne var?');
+    await expect(chat(page).getByText('Siyah bir kare.')).toBeVisible();
+    expect(requests[0]).toEqual([
+      { role: 'user', content: 'Bu görselde ne var?', image: expect.stringMatching(/^data:image\/jpeg/) },
+    ]);
+  });
+
+  for (const [error, status, text] of [
+    ['unsafe', 422, 'Bunu çizemem. Başka bir şey dene.'],
+    ['image_limit', 429, 'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.'],
+  ]) {
+    test(`${error}: neden çizilmediği yazar, tekrar denenmez`, async ({ page }) => {
+      await mockImage(page, fail(error, status));
+      await page.goto('/');
+      await choose(page, 'Görsel oluştur');
+      await ask(page, 'bir şey');
+      await expect(chat(page).getByText(text)).toBeVisible();
+      await expect(retryButton(page)).toBeHidden();
+    });
+  }
+
+  test('çizim durdurulup tekrar denenebilir', async ({ page }) => {
+    let calls = 0;
+    await page.route(IMAGE_API, () => (calls += 1)); // cevap vermez
+    await page.goto('/');
+    await choose(page, 'Görsel oluştur');
+    await ask(page, 'kedi');
+    await expect(page.getByText('Çiziyorum')).toBeVisible();
+    await stopButton(page).click();
+    await retryButton(page).click();
+    await expect.poll(() => calls).toBe(2);
+  });
+
+  test('sohbet silinince görseli de silinir', async ({ page }) => {
+    await mockImage(page);
+    await page.goto('/');
+    await choose(page, 'Görsel oluştur');
+    await ask(page, 'kedi');
+    await expect(chat(page).getByRole('img', { name: 'kedi' })).toBeVisible();
+    const saved = () =>
+      page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const open = indexedDB.open('mehburai');
+            open.onsuccess = () => {
+              const count = open.result.transaction('images').objectStore('images').count();
+              count.onsuccess = () => resolve(count.result);
+            };
+          }),
+      );
+    await expect.poll(saved).toBe(1);
+    await openSidebar(page);
+    await sidebar(page).getByRole('button', { name: '“kedi” sohbetini sil' }).click();
+    await page.getByRole('button', { name: 'Sil', exact: true }).click();
+    await expect.poll(saved).toBe(0);
+  });
+
+  test('menü Esc ile ve dışarı basınca kapanır', async ({ page }) => {
+    await page.goto('/');
+    const draw = page.getByRole('button', { name: 'Görsel oluştur', exact: true });
+    await plus(page).click();
+    await expect(draw).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(draw).toBeHidden();
+    await expect(plus(page)).toBeFocused();
+    await plus(page).click();
+    await page.getByRole('heading', { level: 1 }).click();
+    await expect(draw).toBeHidden();
+  });
+});
+
 test.describe('indirme ve sayfa', () => {
   test('iki indirme düğmesi de son sürümü indirir, boyutlar yazar', async ({ page, isMobile }) => {
     await page.goto('/');
@@ -411,6 +581,7 @@ test.describe('indirme ve sayfa', () => {
     await expect(input(page)).toBeDisabled();
     await expect(sendButton(page)).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Kara delikler nasıl oluşur?' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Fotoğraf ekle veya görsel oluştur' })).toBeDisabled();
     await expect(page.getByRole('banner').getByRole('link', { name: 'İndir' })).toHaveAttribute('href', DOWNLOAD_URL);
   });
 

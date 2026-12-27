@@ -56,9 +56,11 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - Mesaj başına kullanım ölçülür, gerekirse günlük sınır düşürülür
 - Telefonda ve bilgisayarda son kontrol, `v1.0.0` tag'i
 
+## v1.1.0: Görseller ve İngilizce
+- ✅ `+` düğmesi: fotoğrafa soru sorma ve görsel oluşturma (`feature/images`)
+
 ## Sonrası için fikirler
-Bunlar planda yok, `v1.0.0`'dan sonra karar verilecek:
+`v1.0.0`'dan sonra eklenecekler:
 - İngilizce arayüz
 - Paylaşım önizleme görseli
 - `mehbur07.github.io` sitesinden bağlantı
-- Fotoğrafa soru sorma

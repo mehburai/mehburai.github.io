@@ -38,3 +38,25 @@ it('kırpma sonrası başta kalan assistant mesajını atar', () => {
   const body = { messages: [u('x'.repeat(900)), a('y'.repeat(5500)), u('son')] };
   expect(parseMessages(body).messages).toEqual([u('son')]);
 });
+
+const JPEG = 'data:image/jpeg;base64,AAAA';
+
+it('kullanıcının fotoğrafını kabul eder', () =>
+  expect(parseMessages({ messages: [{ ...u('bu ne?'), image: JPEG }] }).messages).toEqual([
+    { ...u('bu ne?'), image: JPEG },
+  ]));
+
+it.each([
+  ['başka tür', [{ ...u('x'), image: 'data:image/svg+xml;base64,AAAA' }]],
+  ['internet adresi', [{ ...u('x'), image: 'https://ornek.example/a.jpg' }]],
+  ['yazı değil', [{ ...u('x'), image: 5 }]],
+  ['cevapta fotoğraf', [u('x'), { ...a('y'), image: JPEG }, u('z')]],
+  ['iki fotoğraf', [{ ...u('x'), image: JPEG }, a('y'), { ...u('z'), image: JPEG }]],
+])('hatalı fotoğrafı reddeder: %s', (_, messages) =>
+  expect(parseMessages({ messages })).toEqual({ ok: false, error: 'bad_request' }));
+
+it('çok büyük fotoğrafı reddeder', () =>
+  expect(parseMessages({ messages: [{ ...u('x'), image: JPEG + 'A'.repeat(600_000) }] })).toEqual({
+    ok: false,
+    error: 'too_long',
+  }));

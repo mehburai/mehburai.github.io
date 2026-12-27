@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'self' https://*.workers.dev http://localhost:8787"
+      content="default-src 'self'; img-src 'self' blob:; connect-src 'self' https://*.workers.dev http://localhost:8787"
     />
     <title>MehburAI</title>
     <meta
@@ -107,6 +107,38 @@
 
       <form id="composer" class="composer">
         <div class="field">
+          <div id="attached" class="attached" hidden>
+            <img id="photo-preview" alt="" hidden />
+            <span id="attached-text"></span>
+            <button id="detach" class="icon-button" type="button" aria-label="Kaldır">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+            </button>
+          </div>
+          <button
+            id="plus"
+            class="icon-button plus"
+            type="button"
+            aria-label="Fotoğraf ekle veya görsel oluştur"
+            aria-expanded="false"
+            aria-controls="plus-menu"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+          <div id="plus-menu" class="plus-menu" hidden>
+            <button id="add-photo" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h4l1.5-2.5h5L16 7h4v12H4zM12 16a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4" />
+              </svg>
+              Fotoğraf ekle
+            </button>
+            <button id="draw" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M19 15v4m-2-2h4" />
+              </svg>
+              Görsel oluştur
+            </button>
+          </div>
+          <input id="file" type="file" accept="image/*" hidden />
           <textarea
             id="input"
             rows="1"
@@ -123,7 +155,7 @@
           </button>
         </div>
         <div class="under">
-          <p id="note" class="muted">Mesajların internetteki bir servise gider, özel bilgi yazma.</p>
+          <p id="note" class="muted" aria-live="polite">Mesajların internetteki bir servise gider, özel bilgi yazma.</p>
           <p id="counter" class="counter" hidden></p>
         </div>
       </form>
@@ -152,7 +184,7 @@
           </tr>
           <tr>
             <th scope="row">Mesaj sınırı</th>
-            <td>Günde 20 mesaj</td>
+            <td>Günde 20 mesaj, 5’i görsel olabilir</td>
             <td>Sınır yok</td>
           </tr>
           <tr>
