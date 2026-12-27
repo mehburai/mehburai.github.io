@@ -10,3 +10,5 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Geliştirme araçları ve test düzeni kuruldu.
 - Sohbet API'si yazıldı: mesajları denetler, günlük hakları sayar ve şimdilik sahte cevap gönderir.
 - Sohbet geçmişi, cevabı geldikçe okuma ve güvenli biçimlendirme parçaları yazıldı.
+- Sohbet sayfası, indirme bölümü, telefon görünümü ve 404 sayfası yapıldı.
+- Siteyi tarayıcıda baştan sona deneyen testler eklendi.

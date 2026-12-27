@@ -17,8 +17,8 @@ Node.js 24.15 veya üstü ve pnpm ile çalışılır.
 | `pnpm install` | Gerekli paketleri kurar | Şimdi |
 | `pnpm test` | Testleri çalıştırır | Şimdi |
 | `pnpm dev:api` | Sohbet API'sini sahte cevapla bilgisayarda açar (port 8787), hesap gerekmez | Şimdi |
-| `pnpm dev:site` | Siteyi bilgisayarda açar (port 5500) | Faz 3'ten itibaren |
-| `pnpm test:e2e` | Siteyi tarayıcıda uçtan uca test eder | Faz 3'ten itibaren |
+| `pnpm dev:site` | Siteyi bilgisayarda açar (port 5500). Sohbet için `pnpm dev:api` de açık olmalı | Şimdi |
+| `pnpm test:e2e` | Siteyi tarayıcıda uçtan uca test eder. İlk seferden önce: `pnpm exec playwright install --only-shell chromium` | Şimdi |
 | `pnpm deploy:api` | Sohbet API'sini Cloudflare'e yükler | Faz 5'te, hesap sahibi giriş yapınca |
 
 ## Belgeler

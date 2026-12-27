@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://*.workers.dev http://localhost:8787"
+    />
+    <title>MehburAI</title>
+    <meta
+      name="description"
+      content="MehburAI ile tarayıcıda sohbet et, beğenirsen Windows uygulamasını indir. Hesap açman gerekmez."
+    />
+    <meta name="theme-color" content="#07070B" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preload" href="/fonts/josefin-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/style.css" />
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    <aside id="sidebar" class="sidebar" aria-label="Sohbetler ve indirme">
+      <img class="logo" src="/img/logo.webp" width="955" height="635" alt="MehburAI" />
+      <button id="new-chat" class="button outline" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        Yeni sohbet
+      </button>
+
+      <nav class="history" aria-labelledby="history-title">
+        <div class="history-head">
+          <h2 id="history-title">Sohbetler</h2>
+          <button id="clear-chats" class="link" type="button" hidden>Hepsini sil</button>
+        </div>
+        <ul id="chat-list"></ul>
+        <p id="no-chats" class="muted">Sohbetlerin burada görünecek. Yalnızca bu tarayıcıda dururlar.</p>
+      </nav>
+
+      <section id="download" class="download" aria-label="Uygulamayı indir">
+        <p class="phone-only"><strong>Bunu bilgisayarından indir.</strong> Uygulama telefonda çalışmaz.</p>
+        <a class="button primary" data-download>Windows'a indir</a>
+        <p class="muted">
+          Windows için. İndirilen dosya 14 MB; kurulumda yaklaşık 140 MB program dosyası ve 3,4–5,2 GB yapay zeka modeli
+          iner.
+        </p>
+        <details>
+          <summary>Windows uyarı verirse</summary>
+          <p class="muted">
+            Uygulama yeni olduğu için Windows “kişisel bilgisayarınızı korudu” diyebilir. Dosyayı buradan indirdiysen
+            “Ek bilgi”ye, sonra “Yine de çalıştır”a bas.
+          </p>
+        </details>
+        <button id="open-compare" class="link" type="button">Sitede ve uygulamada fark ne?</button>
+      </section>
+    </aside>
+    <div id="backdrop" class="backdrop" hidden></div>
+
+    <div id="page" class="page">
+      <header class="topbar">
+        <button
+          id="menu"
+          class="icon-button menu"
+          type="button"
+          aria-label="Menüyü aç"
+          aria-expanded="false"
+          aria-controls="sidebar"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        <p class="wordmark">Mehbur<b>AI</b></p>
+        <a id="top-download" class="button primary small" data-download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg>
+          İndir
+        </a>
+      </header>
+
+      <main id="scroller" class="scroller">
+        <section id="welcome" class="welcome">
+          <h1>Merhaba, ben MehburAI. <span>Bugün neyi merak ediyorsun?</span></h1>
+          <!-- Logodaki çipin alt uçlarından çıkan yollar örnek sorulara bağlanır. -->
+          <div class="circuit">
+            <img src="/img/chip.webp" width="360" height="350" alt="" />
+            <svg class="traces" viewBox="0 0 720 260" aria-hidden="true">
+              <g class="wires">
+                <path id="wire-1" pathLength="1" d="M314 168V190L288 216H141L115 242V260" />
+                <path id="wire-2" pathLength="1" d="M360 164V260" />
+                <path id="wire-3" pathLength="1" d="M386 171V190L412 216H579L605 242V260" />
+              </g>
+              <!-- Çipten soruya koşan ışık. -->
+              <g class="current">
+                <use href="#wire-1" />
+                <use href="#wire-2" />
+                <use href="#wire-3" />
+              </g>
+            </svg>
+            <ul class="examples">
+              <li><button type="button">Kara delikler nasıl oluşur?</button></li>
+              <li><button type="button">Kısa ve komik bir hikâye yaz</button></li>
+              <li><button type="button">Kesirleri pizzayla anlat</button></li>
+            </ul>
+          </div>
+        </section>
+        <div id="thread" class="thread" hidden>
+          <div id="messages" aria-live="polite"></div>
+          <div id="tail"></div>
+        </div>
+      </main>
+
+      <form id="composer" class="composer">
+        <div class="field">
+          <textarea
+            id="input"
+            rows="1"
+            aria-label="Mesajın"
+            aria-describedby="counter note"
+            placeholder="Bir şey sor"
+            enterkeyhint="send"
+          ></textarea>
+          <button id="send" class="icon-button send" type="submit" aria-label="Gönder" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6" /></svg>
+          </button>
+          <button id="stop" class="icon-button send" type="button" aria-label="Durdur" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M7 7h10v10H7z" /></svg>
+          </button>
+        </div>
+        <div class="under">
+          <p id="note" class="muted">Mesajların internetteki bir servise gider, özel bilgi yazma.</p>
+          <p id="counter" class="counter" hidden></p>
+        </div>
+      </form>
+    </div>
+
+    <dialog id="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">Sitede ve uygulamada fark ne?</h2>
+      <table>
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col">Bu site</th>
+            <th scope="col">Uygulama</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Ne için?</th>
+            <td>Denemek için</td>
+            <td>Her gün kullanmak için</td>
+          </tr>
+          <tr>
+            <th scope="row">İnternet</th>
+            <td>Gerekir</td>
+            <td>İnternetsiz de çalışır</td>
+          </tr>
+          <tr>
+            <th scope="row">Mesaj sınırı</th>
+            <td>Günde 20 mesaj</td>
+            <td>Sınır yok</td>
+          </tr>
+          <tr>
+            <th scope="row">Bilgisayarı kontrol</th>
+            <td>Yapamaz</td>
+            <td>Program açar, sesi ayarlar</td>
+          </tr>
+          <tr>
+            <th scope="row">Kurulum</th>
+            <td>Gerekmez</td>
+            <td>Yaklaşık 7 GB boş yer ister</td>
+          </tr>
+        </tbody>
+      </table>
+      <form method="dialog"><button class="button outline">Kapat</button></form>
+    </dialog>
+
+    <dialog id="confirm" aria-labelledby="confirm-text">
+      <p id="confirm-text"></p>
+      <form method="dialog" class="actions">
+        <button class="button outline" value="">Vazgeç</button>
+        <button id="confirm-yes" class="button primary" value="yes"></button>
+      </form>
+    </dialog>
+  </body>
+</html>
