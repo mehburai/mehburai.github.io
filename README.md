@@ -10,7 +10,7 @@ deneyebilecek ve Windows sürümünü indirebilecek.
 
 ## Komutlar
 
-Node.js 24 ve pnpm ile çalışılır.
+Node.js 24.15 veya üstü ve pnpm ile çalışılır.
 
 | Komut | Ne yapar? | Ne zaman kullanılabilir? |
 |---|---|---|

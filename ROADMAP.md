@@ -16,14 +16,14 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 
 | Faz | Sonunda elimizde ne olur? | Plandaki görev | Durum |
 |---|---|---|---|
-| 0 | GitHub'da kurulu, korumalı proje | 1 | Bekliyor |
+| 0 | GitHub'da kurulu, korumalı proje | 1 | ✅ |
 | 1 | Bilgisayarda çalışan sohbet API'si (sahte cevapla) | 2, 3 | Bekliyor |
 | 2 | Geçmiş, cevap okuma ve biçimlendirme parçaları | 4, 5 | Bekliyor |
 | 3 | Bilgisayarda açılıp denenebilen tam site | 6 | Bekliyor |
 | 4 | Herkese açık site, çalışan indirme düğmesi | 7 | Bekliyor |
 | 5 | Gerçek yapay zekayla sohbet, `v1.0.0` | 8 | Bekliyor |
 
-## Faz 0: Hazırlık (`main`)
+## Faz 0: Hazırlık (`main`) ✅
 - **Önce gereken:** GitHub'da `mehburai` organizasyonu
 - Klasör yapısı, `.gitignore`, `.gitattributes`, README, CHANGELOG, PROGRESS
 - Geliştirme araçları ve test düzeni
