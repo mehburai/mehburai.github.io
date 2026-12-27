@@ -27,7 +27,8 @@ export async function handleSong(request, env) {
     const answer = await writeSong(env, parsed.messages[0].content);
     if (/^\W*NO\b/i.test(answer)) return errorResponse('unsafe');
     const song = parseSong(answer);
-    if (!song) throw new Error('broken song');
+    // Hata fırlatılmaz: fırlatılsa hak geri verilir, bilerek bozuk şarkı yazdıran sınırsız kullanırdı.
+    if (!song) return errorResponse('service');
     const lyrics = [song.title, ...song.verse1, ...song.chorus, ...song.verse2].join('\n');
     if (!(await areLyricsSuitable(env, lyrics))) return errorResponse('unsafe');
     return Response.json({ song }, { headers: { 'Cache-Control': 'no-store' } });

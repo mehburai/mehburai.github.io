@@ -163,13 +163,19 @@ describe('handleSong', () => {
   });
 
   it.each([
-    ['bozuk şarkı', () => [say('Tabii, işte şarkın!')]],
     ['yazma hatası', () => [new Error('x')]],
     ['denetim hatası', () => [say(TEXT), new Error('x')]],
   ])('%s: servis hatası döner, hak geri verilir', async (_, make) => {
     replies = make();
     expect(await write()).toEqual([502, { error: 'service' }]);
     expect(limiter.release.mock.calls).toEqual([limiter.consume.mock.calls[0]]);
+  });
+
+  // Geri verilseydi, bilerek bozuk şarkı yazdıran biri yapay zekayı sınırsız kullanabilirdi.
+  it('bozuk şarkı: servis hatası döner, hak geri verilmez', async () => {
+    replies = [say('Tabii, işte şarkın!')];
+    expect(await write()).toEqual([502, { error: 'service' }]);
+    expect(limiter.release).not.toHaveBeenCalled();
   });
 
   it.each([
