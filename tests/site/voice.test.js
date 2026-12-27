@@ -81,15 +81,21 @@ describe('sing', () => {
   };
   const line = (text, midi) =>
     syllables(text).map((syllable, i) => ({ ...syllable, notes: [{ midi, at: 1 + i * 0.5, length: 0.5 }] }));
-  // Sesin perdesi: kendisine en çok benzediği gecikme.
+  // Sesin perdesi: dalganın kendini tekrar ettiği ilk gecikme. Katları da benzer çıktığı için en
+  // yüksek benzerlik değil, ona yaklaşan ilk tepe alınır; yoksa ses bir oktav pes sanılır.
   const pitch = (data, from) => {
-    let best = [0, 0];
-    for (let lag = 60; lag < 400; lag++) {
-      let sum = 0;
-      for (let i = from; i < from + 3200; i++) sum += data[i] * data[i + lag];
-      if (sum > best[1] * 1.02) best = [lag, sum];
-    }
-    return RATE / best[0];
+    const likeness = (lag) => {
+      let [product, a, b] = [0, 0, 0];
+      for (let i = from; i < from + 3200; i++) {
+        product += data[i] * data[i + lag];
+        a += data[i] ** 2;
+        b += data[i + lag] ** 2;
+      }
+      return product / Math.sqrt(a * b);
+    };
+    const values = Array.from({ length: 340 }, (_, i) => likeness(60 + i));
+    const top = Math.max(...values);
+    return RATE / (60 + values.findIndex((value, i) => value > 0.9 * top && value >= values[i + 1]));
   };
 
   it.each([48, 57, 66])('istenen notada söyler: %i', async (midi) => {
