@@ -12,9 +12,9 @@ it('ayarlar plana uyar', async () => {
   expect(MAX_MESSAGE).toBe(1000);
 });
 
-it('bilgisayarda deneme sunucusunu kullanır, yayında sohbet şimdilik kapalıdır', async () => {
+it('bilgisayarda deneme sunucusunu, yayında gerçek API adresini kullanır', async () => {
   vi.stubGlobal('location', { hostname: 'localhost' });
   expect((await load()).API_URL).toBe('http://localhost:8787');
   vi.stubGlobal('location', { hostname: 'mehburai.github.io' });
-  expect((await load()).API_URL).toBe('');
+  expect((await load()).API_URL).toBe('https://mehburai-api.mehburai.workers.dev');
 });
