@@ -38,8 +38,15 @@ cp node_modules/pdfjs-dist/legacy/build/pdf.min.mjs node_modules/pdfjs-dist/lega
 
 ## Şarkılar
 
-API yalnızca sözleri ve notaları gönderir (`worker/src/song.js`). Sesi tarayıcı üretir (`site/js/song.js`), hazır ses
-dosyası yoktur; bu yüzden ücretsizdir. `pnpm dev:api` hep aynı deneme şarkısını verir.
+API yalnızca sözleri ve notaları gönderir (`worker/src/song.js`). Çalgıları tarayıcı üretir (`site/js/song.js`), sözleri
+de tarayıcı söyler (`site/js/voice.js`); bu yüzden ücretsizdir. `pnpm dev:api` hep aynı deneme şarkısını verir.
+
+Söyleyen ses, gerçek bir insanın kayıtlarından kesilmiş harf geçişleridir (`site/voice/voice.bin`). Hece hece istenen
+notaya getirilir. Ses Türkçe harfleri okur; başka dildeki sözlerin Türkçe harflerle okunuşunu API ayrıca gönderir.
+
+Kayıtlar [DFKI OT](https://github.com/marytts/dfki-ot-data) kayıtlarıdır, lisansı CC BY-NC-SA 4.0: kaynağı yazılmalı
+(`site/voice/kaynak.txt`), **para kazanmak için kullanılamaz**. Bankayı yeniden kurmak için kayıtları (200 MB) indir ve
+`tools/voice/build.py` dosyasını çalıştır; nasıl çalıştırılacağı dosyanın başında yazar.
 
 ## Videolar
 
