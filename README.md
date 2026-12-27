@@ -1,11 +1,11 @@
 # MehburAI: Web Sitesi
 
-[MehburAI](https://github.com/Mehbur07/MehburAI)'nin sitesi. Ziyaretçiler Windows sürümünü
-indirebilir; yakında yapay zekayı tarayıcıda da deneyebilecek.
+[MehburAI](https://github.com/Mehbur07/MehburAI)'nin sitesi. Ziyaretçiler yapay zekayı tarayıcıda
+deneyebilir ve Windows sürümünü indirebilir.
 
 **Site adresi:** <https://mehburai.github.io>
 
-> **Durum:** Site yayında, indirme çalışıyor. Sohbet Faz 5'te açılacak. Fazlar için [ROADMAP.md](ROADMAP.md),
+> **Durum:** Site yayında; sohbet ve indirme çalışıyor. Fazlar için [ROADMAP.md](ROADMAP.md),
 > değişiklikler için [CHANGELOG.md](CHANGELOG.md) dosyasına bak.
 
 ## Komutlar
@@ -19,12 +19,13 @@ Node.js 24.15 veya üstü ve pnpm ile çalışılır.
 | `pnpm dev:api` | Sohbet API'sini sahte cevapla bilgisayarda açar (port 8787), hesap gerekmez | Şimdi |
 | `pnpm dev:site` | Siteyi bilgisayarda açar (port 5500). Sohbet için `pnpm dev:api` de açık olmalı | Şimdi |
 | `pnpm test:e2e` | Siteyi tarayıcıda uçtan uca test eder. İlk seferden önce: `pnpm exec playwright install --only-shell chromium` | Şimdi |
-| `pnpm deploy:api` | Sohbet API'sini Cloudflare'e yükler | Faz 5'te, hesap sahibi giriş yapınca |
+| `pnpm deploy:api` | Sohbet API'sini Cloudflare'e yükler | Hesap sahibi `pnpm exec wrangler login` ile giriş yapınca |
 
 ## Yayın
 
 - Her Pull Request'te testler GitHub'da kendiliğinden çalışır ([test.yml](.github/workflows/test.yml)).
 - `main`'e merge olunca yalnızca `site/` klasörü yayınlanır ([pages.yml](.github/workflows/pages.yml)).
+- `worker/` değişirse sohbet API'si ayrıca elle yüklenir: `pnpm deploy:api`.
 
 ## Belgeler
 

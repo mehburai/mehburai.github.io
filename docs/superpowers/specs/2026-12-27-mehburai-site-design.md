@@ -117,7 +117,8 @@ birimi). Model fiyatı: 1 milyon giriş token'ı 9.091, çıkış 27.273 neuron.
 
 Hesap: en uzun mesajlaşma yaklaşık 2.000 giriş + 500 çıkış token'ı, yani 32
 neuron eder. 300 mesaj yaklaşık 9.600 neuron tutar ve ücretsiz hakkın içinde
-kalır. Gerçek kullanım ölçülünce sayılar güncellenir.
+kalır. Ölçüm (2026-12-27, gerçek model): sıradan mesaj 2-11, geçmişi dolu uzun mesaj
+26 neuron; sınırlar değişmedi.
 
 - Sayaçlar 00.00 UTC'de (Türkiye saatiyle 03.00) sıfırlanır.
 - Kişi, IP adresinin günlük değişen gizli karışımıyla (hash) ayırt edilir. IP'nin

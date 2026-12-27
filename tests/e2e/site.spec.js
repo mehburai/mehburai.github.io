@@ -403,7 +403,7 @@ test.describe('indirme ve sayfa', () => {
   test('API adresi boşsa sohbet kapalıdır, indirme çalışır', async ({ page }) => {
     await page.route('**/js/config.js*', async (route) => {
       const response = await route.fetch();
-      const body = (await response.text()).replace(/API_URL = .*;/, "API_URL = '';");
+      const body = (await response.text()).replace(/API_URL =[^;]*;/, "API_URL = '';");
       await route.fulfill({ response, body });
     });
     await page.goto('/');
