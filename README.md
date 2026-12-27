@@ -36,6 +36,11 @@ kopyası da yenilenir (yenilenmezse testler uyarır):
 cp node_modules/pdfjs-dist/legacy/build/pdf.min.mjs node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs site/vendor/pdfjs/
 ```
 
+## Şarkılar
+
+API yalnızca sözleri ve notaları gönderir (`worker/src/song.js`). Sesi tarayıcı üretir (`site/js/song.js`), hazır ses
+dosyası yoktur; bu yüzden ücretsizdir. `pnpm dev:api` hep aynı deneme şarkısını verir.
+
 ## Diller
 
 Türkçe yazılar HTML'de ve `site/js/app.js` içinde durur, İngilizceleri `site/js/i18n.js` sözlüğündedir. Yeni bir yazı
