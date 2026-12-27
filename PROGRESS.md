@@ -1,6 +1,6 @@
 ### [2026-12-27 - Mehbur07]
-- **Yapılanlar & Kararlar:** Faz 0-5 bitti. Sohbet API'si `https://mehburai-api.mehburai.workers.dev` adresinde, site ona bağlandı. Gerçek modelle denendi: Türkçe düzgün, düşünme metni yok, küfre sakin cevap, tehlikeli istek reddediliyor, art arda iki kullanıcı mesajı sorun çıkarmıyor. Mesaj başına en çok 26 neuron ölçüldü (sınır 32), günlük sınırlar değişmedi. Model matematikte LaTeX kullandığı için talimata düz yazı kuralı eklendi.
-- **Son Commit:** be5ae64 Merge pull request #5 from mehburai/feature/enable-chat
-- **Aktif Branch:** fix/pages-deploy-race (PR ile main'e girecek)
-- **Sıradaki İlk İş (Next Action):** Proje sahibi yayındaki sohbeti kendi telefonunda dener; sorun yoksa ve onaylarsa `v1.0.0` tag'i atılır.
+- **Yapılanlar & Kararlar:** Bütün fazlar (0-5) bitti, `v1.0.0` sürümü çıktı. Sohbet API'si `https://mehburai-api.mehburai.workers.dev` adresinde, site ona bağlı. Gerçek modelle ve proje sahibinin telefonunda denendi, çalışıyor. Mesaj başına en çok 26 neuron ölçüldü (sınır 32), günlük sınırlar değişmedi. Model matematikte LaTeX kullandığı için talimata düz yazı kuralı eklendi.
+- **Son Commit:** d9021b1 Merge pull request #6 from mehburai/fix/pages-deploy-race
+- **Aktif Branch:** chore/release-v1.0.0 (PR ile main'e girecek)
+- **Sıradaki İlk İş (Next Action):** Planda iş kalmadı. İstenirse ROADMAP.md'deki "Sonrası için fikirler" listesinden biri seçilir.
 - **Bilinen Sorunlar / Dikkat Edilmesi Gerekenler:** Yayın "No artifacts named github-pages" hatasıyla kalırsa Actions sekmesinden Pages yeniden başlatılır ("Run workflow"). `worker/` değişirse API kendiliğinden yayınlanmaz, `pnpm deploy:api` gerekir; yeni sürümün her yere yayılması birkaç saniye sürebilir. Günlük haklar 03.00'te (Türkiye) sıfırlanır; aynı evdeki cihazlar 20 hakkı paylaşır. Yerel API'nin günlük sayacı `worker/.wrangler/` içinde kalıcıdır; denerken 20 hak biterse `--persist-to` ile boş bir klasör verilebilir.
