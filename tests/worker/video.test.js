@@ -76,10 +76,18 @@ describe('handleVideo', () => {
     expect(limiter.release).not.toHaveBeenCalled();
   });
 
-  it('çizim modeli isteği uygunsuz bulursa unsafe döner', async () => {
-    replies.scene = new Error('3030: Input prompt contains NSFW content.');
+  const flagged = () => new Error('3030: Input prompt contains NSFW content.');
+  it('çizim modeli iki resmi de uygunsuz bulursa video hakkı döner', async () => {
+    replies.animal = replies.scene = flagged();
     expect(await make()).toEqual([422, { error: 'unsafe' }]);
     expect(limiter.release.mock.calls[0][2]).toBe('clip');
+  });
+
+  // Dönseydi, yalnızca birini reddettiren isteklerle günlük sınır aşılabilirdi.
+  it.each(['animal', 'scene'])('yalnızca biri uygunsuz bulunursa öteki çizildiği için hak dönmez: %s', async (part) => {
+    replies[part] = flagged();
+    expect(await make()).toEqual([422, { error: 'unsafe' }]);
+    expect(limiter.release).not.toHaveBeenCalled();
   });
 
   it.each(['plan', 'animal', 'scene', '/9j/AAAA'])('servis hatasında bütün hak geri verilir: %s', async (step) => {

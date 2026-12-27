@@ -20,13 +20,14 @@ export async function handleVideo(request, env) {
     const plan = await planVideo(env, parsed.messages[0].content);
     if (plan.error) return refuse(plan.error);
 
-    let pictures;
-    try {
-      pictures = await Promise.all([drawAnimal(env, plan.animal), drawScene(env, plan.place)]);
-    } catch (error) {
-      if (!isFlagged(error)) throw error;
-      return refuse('unsafe');
+    const drawings = await Promise.allSettled([drawAnimal(env, plan.animal), drawScene(env, plan.place)]);
+    const failed = drawings.find(({ status }) => status === 'rejected');
+    if (failed) {
+      if (!isFlagged(failed.reason)) throw failed.reason;
+      // Resimlerden biri çizildiyse kullanım harcanmıştır; hak geri verilmez.
+      return drawings.some(({ status }) => status === 'fulfilled') ? errorResponse('unsafe') : refuse('unsafe');
     }
+    const pictures = drawings.map(({ value }) => value);
 
     const verdicts = await Promise.all(pictures.map((picture) => isSuitable(env, picture)));
     if (verdicts.includes(false)) return errorResponse('unsafe');
