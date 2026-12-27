@@ -9,25 +9,34 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Başlamış bir yayın yarıda kesilmez, yenisi sırasını bekler.
 concurrency:
   group: pages
   cancel-in-progress: false
 
+# Paketleme ve yayın ayrı işlerdir: aynı işte olunca yayın adımı az önce yüklenen
+# paketi bazen bulamıyor (actions/deploy-pages#451).
 jobs:
-  deploy:
+  package:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
