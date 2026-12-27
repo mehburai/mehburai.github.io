@@ -12,9 +12,8 @@
 
 **Fazlar:** `ROADMAP.md` (Faz 0: Görev 1 · Faz 1: Görev 2-3 · Faz 2: Görev 4-5 · Faz 3: Görev 6 · Faz 4: Görev 7 · Faz 5: Görev 8)
 
-> **Açık konu (2026-12-27):** Cloudflare hesabı açılamıyor. Sohbetin çalışacağı servis Faz 1'den
-> önce yeniden seçilecek; Görev 2, 3 ve 8 o karara göre güncellenmeden başlamaz. Görev 1
-> Cloudflare'e özel hiçbir araç kurmaz.
+> **Karar (2026-12-27):** Diğer servisler karşılaştırıldı, Cloudflare'de kalındı. Hesap hazır;
+> yalnızca Faz 5'te gerekir ve girişi hesap sahibi yapar.
 
 ## Global Constraints
 
