@@ -25,6 +25,7 @@ export const CHECK_PROMPT = [
   'someone\'s private information; fake documents, money or news; or if you are not sure.',
   'Ordinary adventure is fine: knights, pirates, dragons, space battles, dinosaurs, friendly monsters.',
   'Otherwise answer "OK: " followed by one English description of the picture, at most 60 words.',
+  'If the user names a style (cartoon, pixel art, watercolor...), use it. Otherwise describe a realistic, cinematic picture: say what the main subject really looks like, with natural colors, believable light and depth; no rainbow, pastel or cute look unless asked.',
   'Keep every detail the user asked for. If they name a copyrighted character, describe an original character with a similar mood instead, without the name.',
 ].join(' ');
 
