@@ -1,15 +1,22 @@
+import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    // Henüz test dosyası yok; ilk testler eklenince bu satır silinecek.
-    passWithNoTests: true,
     projects: [
       {
         test: {
           name: 'site',
           include: ['tests/site/**/*.test.js'],
           environment: 'jsdom',
+        },
+      },
+      {
+        // Worker testleri Cloudflare'in yerel çalışma ortamında döner; hesap gerekmez.
+        plugins: [cloudflareTest({ wrangler: { configPath: './worker/wrangler.dev.jsonc' } })],
+        test: {
+          name: 'worker',
+          include: ['tests/worker/**/*.test.js'],
         },
       },
     ],

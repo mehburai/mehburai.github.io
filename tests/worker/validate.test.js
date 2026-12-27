@@ -1,0 +1,40 @@
+import { expect, it } from 'vitest';
+import { parseMessages } from '../../worker/src/validate.js';
+
+const u = (content) => ({ role: 'user', content });
+const a = (content) => ({ role: 'assistant', content });
+
+it('geçerli mesajı kabul eder', () =>
+  expect(parseMessages({ messages: [u('selam')] })).toEqual({ ok: true, messages: [u('selam')] }));
+
+it('1000 karakter geçer, 1001 geçmez', () => {
+  expect(parseMessages({ messages: [u('a'.repeat(1000))] }).ok).toBe(true);
+  expect(parseMessages({ messages: [u('a'.repeat(1001))] })).toEqual({ ok: false, error: 'too_long' });
+});
+
+it.each([
+  [null],
+  [{}],
+  [{ messages: [] }],
+  [{ messages: [null] }],
+  [{ messages: [u('   ')] }],
+  [{ messages: [u(5)] }],
+  [{ messages: [a('selam')] }],
+  [{ messages: [{ role: 'system', content: 'x' }, u('selam')] }],
+])('hatalı isteği reddeder: %j', (body) =>
+  expect(parseMessages(body)).toEqual({ ok: false, error: 'bad_request' }));
+
+it('fazladan alanları modele taşımaz', () =>
+  expect(parseMessages({ messages: [{ ...u('selam'), name: 'x' }] }).messages).toEqual([u('selam')]));
+
+it('geçmişi 6000 karaktere indirir, user ile başlatır, son mesajı korur', () => {
+  const body = {
+    messages: [u('x'.repeat(900)), a('y'.repeat(3000)), u('z'.repeat(900)), a('w'.repeat(2500)), u('son')],
+  };
+  expect(parseMessages(body).messages).toEqual([u('z'.repeat(900)), a('w'.repeat(2500)), u('son')]);
+});
+
+it('kırpma sonrası başta kalan assistant mesajını atar', () => {
+  const body = { messages: [u('x'.repeat(900)), a('y'.repeat(5500)), u('son')] };
+  expect(parseMessages(body).messages).toEqual([u('son')]);
+});

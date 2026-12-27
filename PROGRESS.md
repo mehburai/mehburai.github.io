@@ -1,6 +1,6 @@
 ### [2026-12-27 - Mehbur07]
-- **Yapılanlar & Kararlar:** Tasarım, yapım planı ve yol haritası yazıldı. Faz 0: pnpm, Vite, Vitest, jsdom ve Playwright kuruldu; `.gitignore`, README ve CHANGELOG eklendi; proje `mehburai/mehburai.github.io` reposuna yüklendi, `main` koruması ve Dependabot uyarıları açıldı. Cloudflare hesabı açılamadığı için sohbet servisi yeniden seçilecek. Faz 1 ve sonrası proje sahibinin onayını bekliyor.
-- **Son Commit:** 9581e01 chore: set up project tooling
-- **Aktif Branch:** main
-- **Sıradaki İlk İş (Next Action):** Faz 1'den önce sohbet servisini yeniden seçmek (Cloudflare hesabı açılamadı).
-- **Bilinen Sorunlar / Dikkat Edilmesi Gerekenler:** `site/` klasörü henüz yok; `pnpm dev:site` ve `pnpm test:e2e` Faz 3'te kullanılabilecek. Henüz test dosyası olmadığı için `vitest.config.js` içinde `passWithNoTests` açık; ilk testler eklenince kaldırılacak. Tasarım ve yapım planı hâlâ Cloudflare'e göre yazılı; servis seçilince güncellenecek.
+- **Yapılanlar & Kararlar:** Faz 0 ve Faz 1 bitti. Servisler karşılaştırıldı, Cloudflare Workers AI'da (Gemma 4 26B) kalındı. Sohbet API'si `worker/` klasöründe: mesaj denetimi, günlük sayaç (kişi 20, site 300) ve parça parça gelen sahte cevap. Hesap gerekmeden `pnpm dev:api` ile çalışır. Hiçbir şey Cloudflare'e yüklenmedi. Test eklentisinin adı değiştiği için `@cloudflare/vitest-plugin` kullanıldı.
+- **Son Commit:** 3752870 feat: add chat API with streaming
+- **Aktif Branch:** feature/chat-api (PR ile main'e girecek)
+- **Sıradaki İlk İş (Next Action):** Proje sahibi "başla" derse Faz 2 (Görev 4-5): sohbet geçmişi, cevap okuma ve biçimlendirme.
+- **Bilinen Sorunlar / Dikkat Edilmesi Gerekenler:** `site/` klasörü henüz yok; `pnpm dev:site` ve `pnpm test:e2e` Faz 3'te kullanılabilecek. API 64 KB'tan büyük isteği reddeder; Faz 2'de site, geçmişi göndermeden önce son 6.000 karaktere kısaltmalı, yoksa çok uzun sohbetler takılabilir. Gerçek model henüz denenmedi (Faz 5); o fazda girişi Cloudflare hesabının sahibi yapar.

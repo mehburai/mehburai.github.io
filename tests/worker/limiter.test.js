@@ -1,0 +1,74 @@
+import { runInDurableObject } from 'cloudflare:test';
+import { env } from 'cloudflare:workers';
+import { beforeEach, expect, it } from 'vitest';
+import { clientKey } from '../../worker/src/limiter.js';
+
+const DAY1 = Date.UTC(2026, 11, 27, 12);
+const DAY2 = Date.UTC(2026, 11, 28, 0, 0, 1);
+
+let s;
+beforeEach(() => {
+  s = env.LIMITER.getByName(crypto.randomUUID());
+});
+
+it('21. mesajı reddeder, ertesi gün yeniden açar', async () => {
+  for (let i = 0; i < 20; i++) expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: true });
+  expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: false, error: 'user_limit' });
+  expect(await s.consume('5.6.7.8', DAY1)).toEqual({ ok: true });
+  expect(await s.consume('1.2.3.4', DAY2)).toEqual({ ok: true });
+});
+
+it('sitenin 301. mesajını reddeder', async () => {
+  for (let i = 0; i < 300; i++) expect(await s.consume(`10.0.${i >> 4}.1`, DAY1)).toEqual({ ok: true });
+  expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: false, error: 'site_limit' });
+});
+
+it('reddedilen istek site sayacını artırmaz', async () => {
+  for (let i = 0; i < 25; i++) await s.consume('1.2.3.4', DAY1);
+  await runInDurableObject(s, (_, state) => {
+    const { count } = state.storage.sql.exec("SELECT count FROM usage WHERE key = 'site'").one();
+    expect(count).toBe(20);
+  });
+});
+
+it('aynı anda gelen istekler sınırı aşamaz', async () => {
+  const results = await Promise.all(Array.from({ length: 30 }, () => s.consume('1.2.3.4', DAY1)));
+  expect(results.filter((r) => r.ok)).toHaveLength(20);
+});
+
+it('release hakkı geri verir', async () => {
+  for (let i = 0; i < 20; i++) await s.consume('1.2.3.4', DAY1);
+  await s.release('1.2.3.4', DAY1);
+  expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: true });
+});
+
+it('dünden kalan release bugünün sayacına dokunmaz', async () => {
+  for (let i = 0; i < 20; i++) await s.consume('1.2.3.4', DAY2);
+  await s.release('1.2.3.4', DAY1);
+  expect(await s.consume('1.2.3.4', DAY2)).toEqual({ ok: false, error: 'user_limit' });
+});
+
+it('gece yarısı geç gelen dünkü istek bugünün sayacını sıfırlamaz', async () => {
+  for (let i = 0; i < 20; i++) await s.consume('1.2.3.4', DAY2);
+  expect(await s.consume('5.6.7.8', DAY1)).toEqual({ ok: true });
+  expect(await s.consume('1.2.3.4', DAY2)).toEqual({ ok: false, error: 'user_limit' });
+});
+
+it('aynı IPv6 /64 ağı tek kişidir', () => {
+  expect(clientKey('1.2.3.4')).toBe('1.2.3.4');
+  expect(clientKey('2001:db8:1:2:aaaa::1')).toBe(clientKey('2001:db8:1:2:bbbb::9'));
+  expect(clientKey('2001:db8::1')).toBe(clientKey('2001:db8:0:0:5::2'));
+  expect(clientKey('2001:0DB8:1:2::1')).toBe(clientKey('2001:db8:1:2::1'));
+  expect(clientKey('2001:db8:1:3::1')).not.toBe(clientKey('2001:db8:1:2::1'));
+});
+
+it('IP saklanmaz, dünün kaydı silinir', async () => {
+  await s.consume('1.2.3.4', DAY1);
+  await s.consume('5.6.7.8', DAY2);
+  await runInDurableObject(s, (_, state) => {
+    const rows = state.storage.sql.exec('SELECT * FROM usage').toArray();
+    expect(JSON.stringify(rows)).not.toContain('5.6.7.8');
+    expect(new Set(rows.map((r) => r.day))).toEqual(new Set(['2026-12-28']));
+    expect(state.storage.sql.exec('SELECT day FROM salt').toArray()).toEqual([{ day: '2026-12-28' }]);
+  });
+});

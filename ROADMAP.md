@@ -3,8 +3,7 @@
 MehburAI'yi tarayıcıda denemek ve Windows sürümünü indirmek için site.
 
 - **Adres:** `mehburai.github.io`
-- **Yapay zeka:** Gemma; çalışacağı servis Faz 1'den önce yeniden seçilecek (Cloudflare hesabı
-  açılamadı)
+- **Yapay zeka:** Gemma 4 26B, Cloudflare Workers AI üzerinde
 - **Tasarım:** siyah + neon cyan, MehburAI logosu
 - **Dil:** Türkçe
 - **Uygulama reposu:** [Mehbur07/MehburAI](https://github.com/Mehbur07/MehburAI)
@@ -17,7 +16,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 | Faz | Sonunda elimizde ne olur? | Plandaki görev | Durum |
 |---|---|---|---|
 | 0 | GitHub'da kurulu, korumalı proje | 1 | ✅ |
-| 1 | Bilgisayarda çalışan sohbet API'si (sahte cevapla) | 2, 3 | Bekliyor |
+| 1 | Bilgisayarda çalışan sohbet API'si (sahte cevapla) | 2, 3 | ✅ |
 | 2 | Geçmiş, cevap okuma ve biçimlendirme parçaları | 4, 5 | Bekliyor |
 | 3 | Bilgisayarda açılıp denenebilen tam site | 6 | Bekliyor |
 | 4 | Herkese açık site, çalışan indirme düğmesi | 7 | Bekliyor |
@@ -29,9 +28,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - Geliştirme araçları ve test düzeni
 - `mehburai/mehburai.github.io` reposu, `main` koruması, Dependabot uyarıları
 
-## Faz 1: Sohbet API'si (`feature/chat-api`)
-- **Önce gereken:** sohbet servisinin yeniden seçilmesi; bu ve Faz 5'in ayrıntıları ona göre
-  güncellenir
+## Faz 1: Sohbet API'si (`feature/chat-api`) ✅
 - Mesaj kontrolü: en çok 1.000 karakter, geçmişin son 6.000 karakteri
 - Günlük sayaç: kişi başı 20, tüm site 300 mesaj
 - MehburAI'nin kişiliği ve cevabın parça parça gelmesi
@@ -54,7 +51,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - Site açılır: indirme çalışır, sohbet kutusunda "çok yakında açılacak" yazar
 
 ## Faz 5: Gerçek sohbet (`feature/enable-chat`)
-- **Önce gereken:** ücretsiz Cloudflare hesabı ve bu bilgisayarda giriş
+- **Önce gereken:** hesap sahibinin bu bilgisayarda Cloudflare'e giriş yapması
 - Worker'ın yayını, gerçek modelle 5 deneme sorusu
 - Mesaj başına kullanım ölçülür, gerekirse günlük sınır düşürülür
 - Telefonda ve bilgisayarda son kontrol, `v1.0.0` tag'i

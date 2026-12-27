@@ -6,12 +6,16 @@
   "scripts": {
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "dev:site": "vite site --port 5500 --strictPort"
+    "dev:site": "vite site --port 5500 --strictPort",
+    "dev:api": "wrangler dev -c worker/wrangler.dev.jsonc --port 8787",
+    "deploy:api": "wrangler deploy -c worker/wrangler.jsonc"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@playwright/test": "^1.66.1",
     "jsdom": "^31.3.0",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

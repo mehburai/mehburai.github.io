@@ -1,0 +1,4 @@
+# Bu paketlerin kurulum script'leri gerekmiyor; hazır dosyaları zaten paketle geliyor.
+allowBuilds:
+  esbuild: false
+  workerd: false
