@@ -51,7 +51,7 @@ export const EN = {
   Gerekir: 'Needed',
   'İnternetsiz de çalışır': 'Works offline too',
   'Mesaj sınırı': 'Message limit',
-  'Günde 20 mesaj, 5’i görsel olabilir': '20 messages a day, up to 5 of them images',
+  'Günde 60 mesaj, 5’i görsel olabilir': '60 messages a day, up to 5 of them images',
   'Sınır yok': 'No limit',
   'Bilgisayarı kontrol': 'Computer control',
   Yapamaz: 'No',
@@ -63,8 +63,8 @@ export const EN = {
   Vazgeç: 'Cancel',
 
   // Sohbet
-  'Bugünlük 20 mesajın bitti. Yarın gel ya da uygulamayı indir.':
-    'You’ve used your 20 messages for today. Come back tomorrow or download the app.',
+  'Bugünlük 60 mesajın bitti. Yarın gel ya da uygulamayı indir.':
+    'You’ve used your 60 messages for today. Come back tomorrow or download the app.',
   'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.':
     'The site is full for today. Come back tomorrow or download the app.',
   'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.':

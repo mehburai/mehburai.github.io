@@ -112,13 +112,14 @@ birimi). Model fiyatı: 1 milyon giriş token'ı 9.091, çıkış 27.273 neuron.
 | Bir mesajın uzunluğu | 1.000 karakter |
 | Modele giden toplam geçmiş | son 6.000 karakter |
 | Bir cevabın uzunluğu | 500 token |
-| Kişi başı günlük mesaj | 20 |
-| Tüm site günlük mesaj | 300 |
+| Kişi başı günlük mesaj | 60 |
+| Tüm site günlük mesaj | 600 |
 
 Hesap: en uzun mesajlaşma yaklaşık 2.000 giriş + 500 çıkış token'ı, yani 32
-neuron eder. 300 mesaj yaklaşık 9.600 neuron tutar ve ücretsiz hakkın içinde
-kalır. Ölçüm (2026-12-27, gerçek model): sıradan mesaj 2-11, geçmişi dolu uzun mesaj
-26 neuron; sınırlar değişmedi.
+neuron eder. Ölçüm (2026-12-27, gerçek model): sıradan mesaj 2-11, geçmişi dolu uzun
+mesaj 26 neuron. İlk sınırlar (20 ve 300) en kötü duruma göreydi ve gereksiz sıkı
+kaldı; bir mesaj artık 16 neuron sayılır (600 × 16 = 9.600). Herkes çok uzun yazarsa
+ücretsiz hak erken biter; o zaman da para kesilmez, "Site bugünlük doldu" yazar.
 
 - Sayaçlar 00.00 UTC'de (Türkiye saatiyle 03.00) sıfırlanır.
 - Kişi, IP adresinin günlük değişen gizli karışımıyla (hash) ayırt edilir. IP'nin
@@ -147,10 +148,10 @@ bir daha sorulur. Gerçek kişiler çizilmez.
 
 | Sınır | Değer |
 |---|---|
-| Kişi başı günlük görsel | 5 (20 mesajın içinden) |
-| Bir görselin site hakkından düşen payı | 4 mesaj (128 neuron; ölçülen yaklaşık 110) |
+| Kişi başı günlük görsel | 5 (60 mesajın içinden) |
+| Bir görselin site hakkından düşen payı | 7 mesaj (112 neuron; ölçülen yaklaşık 110) |
 | Reddedilen çizim isteği | 1 mesaj |
-| Dosyalı mesajın site hakkından düşen payı | 2 mesaj (64 neuron; ölçülen en çok 35) |
+| Dosyalı mesajın site hakkından düşen payı | 2 mesaj (32 neuron; ölçülen en çok 35) |
 
 Görseller ve dosya yazıları sunucuda saklanmaz; ziyaretçinin tarayıcısında (IndexedDB) durur, sohbet silinince silinir.
 
@@ -163,7 +164,7 @@ yazılırsa o dilde cevap verir. Windows uygulaması yalnızca Türkçe olduğu 
 
 | Durum | Ziyaretçinin gördüğü |
 |---|---|
-| Kişisel hak bitti | "Bugünlük 20 mesajın bitti. Yarın gel ya da uygulamayı indir." |
+| Kişisel hak bitti | "Bugünlük 60 mesajın bitti. Yarın gel ya da uygulamayı indir." |
 | Site hakkı bitti | "Site bugünlük doldu. Yarın gel ya da uygulamayı indir." |
 | Görsel hakkı bitti | "Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin." |
 | Uygun olmayan çizim isteği | "Bunu çizemem. Başka bir şey dene." |
