@@ -17,7 +17,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 |---|---|---|---|
 | 0 | GitHub'da kurulu, korumalı proje | 1 | ✅ |
 | 1 | Bilgisayarda çalışan sohbet API'si (sahte cevapla) | 2, 3 | ✅ |
-| 2 | Geçmiş, cevap okuma ve biçimlendirme parçaları | 4, 5 | Bekliyor |
+| 2 | Geçmiş, cevap okuma ve biçimlendirme parçaları | 4, 5 | ✅ |
 | 3 | Bilgisayarda açılıp denenebilen tam site | 6 | Bekliyor |
 | 4 | Herkese açık site, çalışan indirme düğmesi | 7 | Bekliyor |
 | 5 | Gerçek yapay zekayla sohbet, `v1.0.0` | 8 | Bekliyor |
@@ -34,7 +34,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - MehburAI'nin kişiliği ve cevabın parça parça gelmesi
 - Hesap gerektirmeyen deneme modu (sahte cevap)
 
-## Faz 2: Sohbetin parçaları (`feature/chat-client`)
+## Faz 2: Sohbetin parçaları (`feature/chat-client`) ✅
 - Sohbet geçmişi (yalnızca ziyaretçinin tarayıcısında)
 - Cevabı geldikçe okuma; Türkçe harfler ve yarıda kesilen cevaplar için testler
 - Kalın yazı, liste ve kod kutularını güvenle gösterme

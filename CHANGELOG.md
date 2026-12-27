@@ -9,3 +9,4 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Projenin tasarımı, yapım planı, yol haritası ve README dosyası hazırlandı.
 - Geliştirme araçları ve test düzeni kuruldu.
 - Sohbet API'si yazıldı: mesajları denetler, günlük hakları sayar ve şimdilik sahte cevap gönderir.
+- Sohbet geçmişi, cevabı geldikçe okuma ve güvenli biçimlendirme parçaları yazıldı.
