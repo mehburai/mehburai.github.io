@@ -14,10 +14,11 @@ const imagePart = (url) => ({ type: 'image_url', image_url: { url } });
 function withAttachment({ role, content, image, file }) {
   if (image) return { role, content: [{ type: 'text', text: content }, imagePart(image)] };
   if (!file) return { role, content };
-  // Dosyanın içindeki yazı bu bölümü kapatıp kendini kullanıcı mesajı gibi gösteremesin.
+  // Bölümün adı her istekte değişir: dosyayı yazan kişi onu bilemez, bu yüzden bölümü içeriden
+  // kapatıp yazısını kullanıcı mesajı gibi gösteremez.
+  const tag = `dosya-${crypto.randomUUID()}`;
   const name = file.name.replace(/["<>\s]+/g, ' ').trim();
-  const text = file.text.replace(/<\/?dosya\b[^>]*>/gi, ' ');
-  return { role, content: `${content}\n\n<dosya ad="${name}">\n${text}\n</dosya>` };
+  return { role, content: `${content}\n\n<${tag} ad="${name}">\n${file.text}\n</${tag}>` };
 }
 
 export async function runModel(env, messages) {
