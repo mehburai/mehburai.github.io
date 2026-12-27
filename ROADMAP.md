@@ -56,7 +56,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - Mesaj başına kullanım ölçülür, gerekirse günlük sınır düşürülür
 - Telefonda ve bilgisayarda son kontrol, `v1.0.0` tag'i
 
-## v1.1.0: Görseller, İngilizce ve şarkı
+## v1.1.0: Görseller, İngilizce, şarkı ve video
 - ✅ `+` düğmesi: fotoğrafa soru sorma ve görsel oluşturma (`feature/images`)
 - ✅ Paylaşım önizleme görseli (`feature/share-preview`)
 - ✅ `mehbur07.github.io` sitesinden bağlantı
@@ -64,4 +64,5 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - ✅ İngilizce arayüz (`feature/english-ui`)
 - ✅ Gerçekçi çizimler (`feature/natural-drawings`)
 - ✅ Şarkı yapma: söz ve melodi yapay zekadan, çalgılar tarayıcıdan (`feature/songs`)
-- Video: çizilen hayvan gerçekten hareket etsin (nasıl yapılacağı denenecek)
+- ✅ Daha yüksek günlük mesaj hakkı (`feature/higher-limits`)
+- ✅ Video: dört ayaklı hayvan gerçekten yürür (`feature/walking-video`)
