@@ -1,0 +1,180 @@
+# MehburAI Sitesi — Tasarım
+
+Tarih: 2026-12-27 · Durum: onaylandı (adres `mehburai.github.io` olarak değiştirildi)
+
+## Amaç
+
+İnsanlar MehburAI'yi tarayıcıda, bir şey kurmadan denesin; beğenirse Windows
+sürümünü indirsin. Örnek alınan site: https://lopix31.github.io/LoxAI/
+(düzeni örnek alınır, tasarımı ve yazıları kopyalanmaz).
+
+**Ziyaretçiler (öneri):** Arkadaşlar ve Mehbur'un diğer sitelerinden gelenler;
+telefon ve bilgisayar.
+**Başarı (öneri):** Ziyaretçi 1-2 soru sorar, sonra indirme düğmesine basar.
+
+## Kararlar
+
+Proje sahibinin kararları:
+
+- Yapay zeka internetteki bir serviste çalışır, ziyaretçinin cihazında değil.
+- Servis: Cloudflare Workers AI. Model: Gemma 4 26B (`@cf/google/gemma-4-26b-a4b-it`).
+- Görünüm: MehburAI'nin siyah ve neon cyan renkleri ve kendi logosu.
+- İlk sürüm: sohbet, sohbet geçmişi, indirme düğmesi. Giriş ekranı yok.
+- Uygulamadaki "küfre misilleme" özelliği sitede yok.
+- Sitenin adresi: `https://mehburai.github.io`.
+
+## Yaklaşımlar
+
+| Yaklaşım | Artısı | Eksisi | Sonuç |
+|---|---|---|---|
+| A: E2B'yi Hugging Face ZeroGPU'da çalıştırmak | İlk istenen model | Sıra beklenebilir, girişsiz ziyaretçiye günde 2 dk | Seçilmedi |
+| **B: Cloudflare Workers AI, Gemma 4 26B** | Daha akıllı, hazır servis | Günlük ücretsiz sınır bütün site için ortak | **Seçildi** |
+| C: Pollinations (LoxAI'nin yolu) | Kurulumu en kolay | Anahtarsız sunulan tek model Gemma değil | Elendi |
+
+## Sistem
+
+```
+Tarayıcı ──> mehburai.github.io   (GitHub Pages: HTML, CSS, JS)
+   │
+   └──/api/chat──> Worker ──> Gemma 4 26B
+                     └─ sayaç (Durable Object)
+```
+
+- Site dosyaları GitHub Pages'te, `/api/chat` Cloudflare Worker'ında durur.
+- İki adres farklı olduğu için Worker yalnızca `https://mehburai.github.io`
+  adresinden gelen tarayıcı isteklerine izin verir (CORS).
+- Worker adresi henüz girilmemişse site yine açılır ve indirme çalışır; sohbet
+  kutusu kapalı durur ve "Sohbet çok yakında açılacak" yazar (yapım kararı).
+- Site düz HTML, CSS ve JavaScript'tir (yapım kararı; diğer siteler de öyle).
+- Araçlar: pnpm, wrangler, test için vitest.
+- Modele Worker'ın AI bağlantısıyla (binding) ulaşılır; kodda veya tarayıcıda
+  API key bulunmaz.
+
+## Ekran
+
+Bilgisayar:
+
+```
+┌───────────────┬──────────────────────────────────────┐
+│ [logo]        │ MehburAI                  [⬇ İndir]  │
+│ + Yeni sohbet │                                      │
+│               │        Merhaba, ben MehburAI.        │
+│ Sohbetler     │        Bugün neyi merak ediyorsun?   │
+│  · Uzay ödevi │                                      │
+│  · Oyun fikri │   [Örnek 1]  [Örnek 2]  [Örnek 3]    │
+│               │                                      │
+│ ┌───────────┐ │ ┌──────────────────────────────┬───┐ │
+│ │Windows'a  │ │ │ Bir şey sor...               │ ➤ │ │
+│ │indir      │ │ └──────────────────────────────┴───┘ │
+│ └───────────┘ │  Mesajların internetteki bir servise │
+│               │  gider, özel bilgi yazma.            │
+└───────────────┴──────────────────────────────────────┘
+```
+
+Telefonda sol bölüm ☰ düğmesiyle açılır.
+
+Renkler (uygulamanın `config.py` dosyasından): arka plan `#07070B`, kart
+`#12121A`, vurgu `#00F0FF`, yazı `#E8E8EC`, soluk yazı `#8888A0`.
+Logo: `mehbur_ai/assets/logo.png`; küçük alanlarda yalnızca çip simgesi.
+
+## Davranış
+
+**Sohbet**
+- Cevap yazıldıkça ekrana gelir (streaming). "Durdur" düğmesi vardır.
+- Enter gönderir, Shift + Enter yeni satır açar.
+- Cevaptaki kalın yazı, liste ve kod kutuları düzgün gösterilir. Model
+  çıktısı HTML olarak çalıştırılmaz.
+- MehburAI kısa, sade ve nazik konuşur; kullanıcının dilinde cevap verir;
+  küfür etmez; yaşa uygun olmayan içeriği reddeder; emin değilse söyler.
+- Modelin düşünme modu kapalıdır, çünkü günlük hakkı hızlı bitirir.
+
+**Geçmiş**
+- Sohbetler yalnızca ziyaretçinin tarayıcısında durur (`localStorage`).
+- Başlık ilk mesajdan alınır. Tek sohbet veya hepsi silinebilir (önce sorulur).
+
+**İndirme**
+- Adres: `https://github.com/Mehbur07/MehburAI/releases/latest/download/MehburAI.zip`
+  (her zaman son sürüm).
+- Yanında yazar: "Windows için. İndirilen dosya 14 MB; kurulumda yaklaşık
+  140 MB program dosyası ve 3,4–5,2 GB yapay zeka modeli iner."
+- Windows'un SmartScreen uyarısının çıkabileceği kısaca anlatılır.
+- Telefondan girene "Bunu bilgisayarından indir" denir.
+- "Sitede ve uygulamada fark ne?" kutusu: site denemelik ve internet ister;
+  uygulama internetsiz de çalışır ve bilgisayarı kontrol edebilir.
+
+## Sınırlar
+
+Cloudflare'in ücretsiz hakkı günde 10.000 neuron (Cloudflare'in kullanım
+birimi). Model fiyatı: 1 milyon giriş token'ı 9.091, çıkış 27.273 neuron.
+
+| Sınır | Değer |
+|---|---|
+| Bir mesajın uzunluğu | 1.000 karakter |
+| Modele giden toplam geçmiş | son 6.000 karakter |
+| Bir cevabın uzunluğu | 500 token |
+| Kişi başı günlük mesaj | 20 |
+| Tüm site günlük mesaj | 300 |
+
+Hesap: en uzun mesajlaşma yaklaşık 2.000 giriş + 500 çıkış token'ı, yani 32
+neuron eder. 300 mesaj yaklaşık 9.600 neuron tutar ve ücretsiz hakkın içinde
+kalır. Gerçek kullanım ölçülünce sayılar güncellenir.
+
+- Sayaçlar 00.00 UTC'de (Türkiye saatiyle 03.00) sıfırlanır.
+- Kişi, IP adresinin günlük değişen gizli karışımıyla (hash) ayırt edilir. IP'nin
+  kendisi saklanmaz, eski kayıtlar silinir. Aynı ağdakiler (ör. okul) aynı
+  hakkı paylaşır.
+- Cloudflare hesabı ücretsiz planda kalır; sınır aşılırsa para kesilmez,
+  istek reddedilir.
+
+## Hata durumları
+
+| Durum | Ziyaretçinin gördüğü |
+|---|---|
+| Kişisel hak bitti | "Bugünlük 20 mesajın bitti. Yarın gel ya da uygulamayı indir." |
+| Site hakkı bitti | "Site bugünlük doldu. Yarın gel ya da uygulamayı indir." |
+| Mesaj çok uzun | Gönderilmez, karakter sayısı gösterilir |
+| İnternet yok / servis hatası | "Cevap alınamadı" ve "Tekrar dene" düğmesi; mesaj kaybolmaz |
+
+## Gizlilik ve güvenlik
+
+- Kutunun altında: "Mesajların internetteki bir servise gider, özel bilgi yazma."
+- Worker mesajları kaydetmez, loglara yazmaz. Cloudflare de Workers AI
+  içeriğini saklamadığını ve eğitimde kullanmadığını belirtiyor.
+- Sistem talimatını Worker ekler; tarayıcıdan gelen `system` mesajı reddedilir.
+- Reklam ve takip kodu yok.
+
+## Testler
+
+- Worker: uzunluk sınırı, kişi ve site sayacı, gün değişimi, `system` mesajının
+  reddi, servis hatası.
+- Site: gönderme, durdurma, geçmişin yenilemeden sonra kalması, silme, indirme
+  adresi, telefon ve bilgisayar görünümü.
+- Yapım sırasında hesap gerekmesin diye sahte cevap veren bir deneme modu olur.
+- Yayından önce gerçek modelle Türkçe cevaplar ve düşünme modunun kapalı
+  olduğu kontrol edilir.
+
+## Yayın
+
+- Site: GitHub'da `mehburai` organizasyonu, `mehburai.github.io` reposu. Proje
+  sahibi organizasyonu GitHub sitesinden açar.
+- Worker: `mehburai-api.<hesap-adı>.workers.dev`. Bu adres sitenin kodunda
+  görünür; hesap adında gerçek ad soyad kullanılmaz.
+- Ücretsiz bir Cloudflare hesabı gerekir; şartları hesap sahibi kabul eder. Hesap
+  yalnızca sohbeti yayına almak için gerekir; site onsuz yayınlanabilir.
+- Yayından sonra `mehbur07.github.io` sitesine bağlantı eklemek ayrı bir iştir.
+
+## İlk sürümde olmayanlar
+
+Giriş/üyelik, görsel üretme, dosya ekleme, sesli sohbet, web araması, dil
+seçimi (arayüz Türkçe), bilgisayar kontrolü.
+
+## Olmaması gerekenler
+
+- Sürpriz fatura.
+- Tarayıcıda görünen bir API key.
+- LoxAI'nin kopyası gibi duran bir site.
+- İndirme boyutunu gizleyen bir düğme.
+
+## Yapana bırakılanlar
+
+Yazı tipi, animasyonlar, simgeler, örnek soruların metni, dosya düzeni.
