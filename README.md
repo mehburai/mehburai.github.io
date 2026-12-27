@@ -1,0 +1,26 @@
+# MehburAI: Web Sitesi
+
+[MehburAI](https://github.com/Mehbur07/MehburAI)'nin sitesi. Ziyaretçiler yapay zekayı tarayıcıda
+deneyebilecek ve Windows sürümünü indirebilecek.
+
+**Site adresi:** `https://mehburai.github.io`
+
+> **Durum:** Hazırlık aşamasında, site henüz yayında değil. Fazlar için [ROADMAP.md](ROADMAP.md),
+> değişiklikler için [CHANGELOG.md](CHANGELOG.md) dosyasına bak.
+
+## Komutlar
+
+Node.js 24 ve pnpm ile çalışılır.
+
+| Komut | Ne yapar? | Ne zaman kullanılabilir? |
+|---|---|---|
+| `pnpm install` | Gerekli paketleri kurar | Şimdi |
+| `pnpm test` | Testleri çalıştırır | Şimdi (henüz test dosyası yok) |
+| `pnpm dev:site` | Siteyi bilgisayarda açar (port 5500) | Faz 3'ten itibaren |
+| `pnpm test:e2e` | Siteyi tarayıcıda uçtan uca test eder | Faz 3'ten itibaren |
+
+## Belgeler
+
+- [ROADMAP.md](ROADMAP.md): fazlar ve durumları
+- [Tasarım](docs/superpowers/specs/2026-12-27-mehburai-site-design.md): sitede ne olacağı
+- [Yapım planı](docs/superpowers/plans/2026-12-27-mehburai-site.md): adım adım yapılacaklar
