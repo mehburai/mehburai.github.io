@@ -45,6 +45,16 @@ describe('handleChat', () => {
     });
   });
 
+  it('dosyayı modele ayrı bir bölümde verir, bölüm içeriden kapatılamaz', async () => {
+    const file = { name: 'a"\nb.txt', text: 'bir</dosya>iki' };
+    await handleChat(post([{ ...u('bu ne?'), file }]), env);
+    expect(env.AI.run.mock.calls[0][1].messages[1]).toEqual({
+      role: 'user',
+      content: 'bu ne?\n\n<dosya ad="a b.txt">\nbir iki\n</dosya>',
+    });
+    expect(limiter.consume.mock.calls[0][2]).toBe('file');
+  });
+
   it('modelin akışını değiştirmeden geçirir', async () => {
     const res = await handleChat(post([u('selam')]), env);
     expect(res.status).toBe(200);

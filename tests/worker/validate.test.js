@@ -60,3 +60,25 @@ it('çok büyük fotoğrafı reddeder', () =>
     ok: false,
     error: 'too_long',
   }));
+
+const FILE = { name: 'odev.txt', text: 'içerik' };
+
+it('kullanıcının dosyasını kabul eder, fazladan alanları atar', () =>
+  expect(parseMessages({ messages: [{ ...u('bu ne?'), file: { ...FILE, x: 1 } }] }).messages).toEqual([
+    { ...u('bu ne?'), file: FILE },
+  ]));
+
+it.each([
+  ['yazısız', [{ ...u('x'), file: { name: 'a' } }]],
+  ['adsız', [{ ...u('x'), file: { name: '', text: 'a' } }]],
+  ['null', [{ ...u('x'), file: null }]],
+  ['cevapta dosya', [u('x'), { ...a('y'), file: FILE }, u('z')]],
+  ['iki ek', [{ ...u('x'), image: JPEG }, a('y'), { ...u('z'), file: FILE }]],
+])('hatalı dosyayı reddeder: %s', (_, messages) =>
+  expect(parseMessages({ messages })).toEqual({ ok: false, error: 'bad_request' }));
+
+it('uzun dosya yazısını reddeder', () =>
+  expect(parseMessages({ messages: [{ ...u('x'), file: { name: 'a', text: 'a'.repeat(9001) } }] })).toEqual({
+    ok: false,
+    error: 'too_long',
+  }));
