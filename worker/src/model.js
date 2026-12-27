@@ -44,8 +44,10 @@ export async function checkDrawing(env, prompt) {
 // Resmi çizer; JPEG'i base64 yazı olarak döner.
 export async function drawPicture(env, description) {
   if (env.MOCK_AI === 'true') return MOCK_PICTURE;
+  // "Çocuklara uygun" yazılırsa model her şeyi pastel çocuk kitabı gibi çizer. Uygunluğu
+  // istek denetimi ve bitmiş resmin denetimi sağlar.
   const form = new FormData();
-  form.append('prompt', `${description}. Family-friendly picture, suitable for children.`);
+  form.append('prompt', `${description.replace(/\.$/, '')}. Safe for work.`);
   form.append('width', '1024');
   form.append('height', '1024');
   const packed = new Response(form);

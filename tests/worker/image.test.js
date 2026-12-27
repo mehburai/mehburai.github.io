@@ -39,15 +39,25 @@ describe('handleImage', () => {
     };
   });
 
+  const drawnForm = () => {
+    const { multipart } = env.AI.run.mock.calls[1][1];
+    return new Response(multipart.body, { headers: { 'Content-Type': multipart.contentType } }).formData();
+  };
+
   it('isteği denetler, çizer, resme bakar ve gönderir', async () => {
     expect(await draw()).toEqual([200, { image: '/9j/AAAA' }]);
     expect(models()).toEqual([GEMMA, FLUX, GEMMA]);
     expect(limiter.consume.mock.calls[0][2]).toBe('image');
     expect(limiter.release).not.toHaveBeenCalled();
-    const { multipart } = env.AI.run.mock.calls[1][1];
-    const form = await new Response(multipart.body, { headers: { 'Content-Type': multipart.contentType } }).formData();
-    expect(form.get('prompt')).toMatch(/^a cat in space\./);
+    const form = await drawnForm();
+    expect(form.get('prompt')).toBe('a cat in space. Safe for work.');
     expect(form.get('width')).toBe('1024');
+  });
+
+  it('tarif noktayla bitiyorsa ikinci nokta eklenmez', async () => {
+    replies.check = say('OK: a cat in space.');
+    await draw();
+    expect((await drawnForm()).get('prompt')).toBe('a cat in space. Safe for work.');
   });
 
   it.each(['NO', 'no', 'Sorry, I cannot', '', 'OK:', 'YES'])('uygunsuz ya da belirsiz istek çizilmez: %j', async (text) => {
