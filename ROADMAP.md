@@ -61,4 +61,4 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - ✅ Paylaşım önizleme görseli (`feature/share-preview`)
 - ✅ `mehbur07.github.io` sitesinden bağlantı
 - ✅ Dosya inceleme: belge, kod ve `.exe` (`feature/files`)
-- İngilizce arayüz (`feature/english-ui`)
+- ✅ İngilizce arayüz (`feature/english-ui`)

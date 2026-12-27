@@ -1,6 +1,7 @@
 import { ChatError, drawImage, sendChat } from './api.js';
 import { API_URL, DOWNLOAD_URL, MAX_MESSAGE } from './config.js';
 import { MAX_FILE, readFile } from './files.js';
+import { lang, setLang, t } from './i18n.js';
 import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
 import { createStore } from './storage.js';
@@ -140,7 +141,7 @@ function renderList() {
       const remove = element('button', 'icon-button remove');
       remove.type = 'button';
       remove.dataset.key = `remove ${id}`;
-      remove.setAttribute('aria-label', `“${title}” sohbetini sil`);
+      remove.setAttribute('aria-label', t('“{0}” sohbetini sil', title));
       remove.append(icon('M7 7l10 10M17 7 7 17'));
       remove.addEventListener('click', () => removeChat(id, title));
 
@@ -181,7 +182,7 @@ function renderTail(chat) {
   if (active?.chatId === chat.id) {
     const live = messageElement({ role: 'assistant', content: active.text });
     live.classList.add('live');
-    if (!active.text) live.append(typingElement(chat.messages.at(-1).draw ? 'Çiziyorum' : 'Cevap geliyor'));
+    if (!active.text) live.append(typingElement(chat.messages.at(-1).draw ? t('Çiziyorum') : t('Cevap geliyor')));
     tail.append(live);
     return;
   }
@@ -191,9 +192,9 @@ function renderTail(chat) {
   if (text) tail.append(messageElement({ role: 'assistant', content: text }));
   const box = element('div', 'failure');
   box.setAttribute('role', 'alert');
-  box.append(element('p', '', failureText(code)));
+  box.append(element('p', '', t(failureText(code))));
   if (!FINAL[code] && API_URL) {
-    const retry = element('button', 'button outline small', 'Tekrar dene');
+    const retry = element('button', 'button outline small', t('Tekrar dene'));
     retry.type = 'button';
     // Başka sohbete cevap gelirken ikinci istek açılmaz.
     retry.disabled = Boolean(active);
@@ -241,18 +242,16 @@ function renderComposer() {
   $('counter').textContent = `${length}/${MAX_MESSAGE}`;
   $('counter').classList.toggle('over', tooLong);
   input.setAttribute('aria-invalid', String(tooLong));
-  if (API_URL) {
-    input.placeholder = placeholder();
-    const note = noteText(elsewhere);
-    // Aynı yazı yeniden yazılırsa ekran okuyucu her tuşta tekrar okur.
-    if ($('note').textContent !== note) $('note').textContent = note;
-  }
+  input.placeholder = API_URL ? t(placeholder()) : '';
+  const note = noteText(elsewhere).map((text) => t(text)).join(' ');
+  // Aynı yazı yeniden yazılırsa ekran okuyucu her tuşta tekrar okur.
+  if ($('note').textContent !== note) $('note').textContent = note;
 }
 
 function attachedText() {
-  if (reading) return 'Okunuyor…';
-  if (drawing) return 'Görsel oluştur';
-  return file ? file.name : 'Fotoğraf eklendi';
+  if (reading) return t('Okunuyor…');
+  if (drawing) return t('Görsel oluştur');
+  return file ? file.name : t('Fotoğraf eklendi');
 }
 
 function placeholder() {
@@ -261,22 +260,24 @@ function placeholder() {
   return file ? 'Dosya hakkında bir şey sor' : 'Bir şey sor';
 }
 
+// Alttaki notun cümleleri.
 function noteText(elsewhere) {
-  if (attachError) return attachError;
-  if (elsewhere) return 'Diğer sohbette cevap geliyor. Bitince buradan yazabilirsin.';
-  if (photo) return 'Fotoğraf internetteki bir servise gider. Yüzün, adın ya da özel bilgiler görünmesin.';
+  if (!API_URL) return ['Sohbet çok yakında açılacak. Uygulamayı şimdi indirebilirsin.'];
+  if (attachError) return [attachError];
+  if (elsewhere) return ['Diğer sohbette cevap geliyor. Bitince buradan yazabilirsin.'];
+  if (photo) return ['Fotoğraf internetteki bir servise gider. Yüzün, adın ya da özel bilgiler görünmesin.'];
   if (file) {
-    const cut = file.cut ? 'Dosya uzun, yalnızca başı okundu. ' : '';
-    return `${cut}İçindeki yazı internetteki bir servise gider, özel bilgi olmasın.`;
+    const privacy = 'İçindeki yazı internetteki bir servise gider, özel bilgi olmasın.';
+    return file.cut ? ['Dosya uzun, yalnızca başı okundu.', privacy] : [privacy];
   }
-  if (drawing) return 'Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.';
-  return 'Mesajların internetteki bir servise gider, özel bilgi yazma.';
+  if (drawing) return ['Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.'];
+  return ['Mesajların internetteki bir servise gider, özel bilgi yazma.'];
 }
 
 function messageElement({ role, content, image, file, draw }) {
   const box = element('div', `message ${role}`);
   if (role === 'user') {
-    if (image) box.append(imageElement(image, 'photo', 'Eklediğin fotoğraf'));
+    if (image) box.append(imageElement(image, 'photo', t('Eklediğin fotoğraf')));
     if (file) {
       const chip = element('div', 'file');
       chip.append(icon('M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'), element('span', '', file.name));
@@ -295,10 +296,10 @@ function imageElement(id, className, alt) {
   img.alt = alt;
   figure.append(img);
   images.urlOf(id).then((url) => {
-    if (!url) return figure.replaceChildren(element('p', 'muted', 'Bu görsel artık tarayıcında yok.'));
+    if (!url) return figure.replaceChildren(element('p', 'muted', t('Bu görsel artık tarayıcında yok.')));
     img.src = url;
     if (className !== 'picture') return;
-    const save = element('a', 'button outline small', 'Kaydet');
+    const save = element('a', 'button outline small', t('Kaydet'));
     save.href = url;
     save.download = 'mehburai.jpg';
     figure.append(save);
@@ -352,7 +353,7 @@ function show(id) {
 }
 
 async function removeChat(id, title) {
-  if (!(await confirmDelete(`“${title}” sohbeti silinsin mi?`, 'Sil'))) return;
+  if (!(await confirmDelete(t('“{0}” sohbeti silinsin mi?', title), t('Sil')))) return;
   if (active?.chatId === id) active.controller.abort();
   failures.delete(id);
   images.remove((store.get(id)?.messages ?? []).flatMap((m) => m.image ?? m.file?.id ?? []));
@@ -362,7 +363,7 @@ async function removeChat(id, title) {
 }
 
 async function clearChats() {
-  if (!(await confirmDelete('Bütün sohbetler silinsin mi?', 'Hepsini sil'))) return;
+  if (!(await confirmDelete(t('Bütün sohbetler silinsin mi?'), t('Hepsini sil')))) return;
   active?.controller.abort();
   failures.clear();
   images.clear();
@@ -450,7 +451,7 @@ function closeMenu() {
 // --- Olaylar ---
 
 function submit() {
-  const text = input.value.trim() || (photo ? 'Bu fotoğrafta ne var?' : file ? 'Bu dosya ne? Kısaca anlat.' : '');
+  const text = input.value.trim() || (photo ? t('Bu fotoğrafta ne var?') : file ? t('Bu dosya ne? Kısaca anlat.') : '');
   if (reading || !send(text, { draw: drawing, image: photo?.blob, file })) return;
   detach();
   input.value = '';
@@ -534,9 +535,25 @@ $('top-download').addEventListener('click', (event) => {
   $('download').scrollIntoView({ block: 'end' });
 });
 
-if (!API_URL) {
-  input.disabled = true;
-  input.placeholder = '';
-  $('note').textContent = 'Sohbet çok yakında açılacak. Uygulamayı şimdi indirebilirsin.';
+// --- Dil ---
+
+// Düğme, geçilecek dili kendi dilinde yazar.
+function renderLang() {
+  const [code, label] = lang === 'en' ? ['tr', 'TR: Türkçeye geç'] : ['en', 'EN: Switch to English'];
+  $('lang').textContent = code.toUpperCase();
+  $('lang').lang = code;
+  $('lang').setAttribute('aria-label', label);
 }
+$('lang').addEventListener('click', () => {
+  setLang(lang === 'en' ? 'tr' : 'en');
+  renderLang();
+  // Mesajlardaki yazılar da değişsin; okunan yer kaybolmasın.
+  const { scrollTop } = scroller;
+  shownId = undefined;
+  render();
+  scroller.scrollTop = scrollTop;
+});
+
+input.disabled = !API_URL;
+renderLang();
 render();

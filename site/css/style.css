@@ -321,6 +321,13 @@ summary::after {
   padding-top: 0.25rem;
   font: 400 1.35rem/1 var(--display);
 }
+.lang {
+  min-width: 2.75rem;
+  padding-inline: 0.6rem;
+}
+.lang:hover {
+  color: var(--accent);
+}
 .menu,
 .backdrop {
   display: none;
@@ -874,6 +881,22 @@ tbody th {
     position: fixed;
     inset: 0;
     z-index: 1;
+  }
+}
+/* En dar telefonlarda üst çubuk taşmasın. */
+@media (max-width: 380px) {
+  .topbar {
+    gap: 0;
+    padding-inline: 0.5rem;
+  }
+  .topbar .primary {
+    padding-inline: 0.7rem;
+  }
+  .topbar .primary svg {
+    display: none;
+  }
+  .wordmark {
+    font-size: 1.2rem;
   }
 }
 @media (max-width: 1100px) {

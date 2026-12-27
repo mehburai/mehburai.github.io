@@ -36,6 +36,11 @@ kopyası da yenilenir (yenilenmezse testler uyarır):
 cp node_modules/pdfjs-dist/legacy/build/pdf.min.mjs node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs site/vendor/pdfjs/
 ```
 
+## Diller
+
+Türkçe yazılar HTML'de ve `site/js/app.js` içinde durur, İngilizceleri `site/js/i18n.js` sözlüğündedir. Yeni bir yazı
+eklenince İngilizcesi de eklenir; unutulursa testler hangisinin eksik olduğunu yazar.
+
 ## Belgeler
 
 - [ROADMAP.md](ROADMAP.md): fazlar ve durumları

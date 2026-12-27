@@ -8,6 +8,7 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 ### Eklendi
 - Yazı kutusuna `+` düğmesi geldi: fotoğraf ekleyip hakkında soru sorulabilir, yazıyla görsel oluşturulabilir (günde 5).
 - Çizim istekleri ve çizilen resimler çocuklara uygunluk için denetlenir; fotoğraflar küçültülür ve konum bilgisi silinir.
+- Site İngilizce de kullanılabilir: üstteki EN düğmesi dili değiştirir, seçim hatırlanır.
 - Dosya eklenip incelenebilir: yazı, kod, PDF, Word, Excel, PowerPoint, zip ve `.exe`. Dosya tarayıcının içinde okunur, programlar çalıştırılmaz.
 - Açılınca devleşen belgeler (zip bombası) sayfayı dondurmaz; dosyanın içine gizlenen talimatlar kullanıcı mesajı gibi görünemez.
 - Sitenin bağlantısı paylaşılınca başlık ve görsel çıkar.
