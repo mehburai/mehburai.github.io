@@ -887,9 +887,16 @@ tbody th {
 @media (max-width: 380px) {
   .topbar {
     gap: 0;
+    padding-inline: 0.5rem;
+  }
+  .topbar .primary {
+    padding-inline: 0.7rem;
   }
   .topbar .primary svg {
     display: none;
+  }
+  .wordmark {
+    font-size: 1.2rem;
   }
 }
 @media (max-width: 1100px) {

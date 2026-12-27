@@ -672,6 +672,8 @@ test.describe('indirme ve sayfa', () => {
     test.skip(!isMobile, 'yalnızca telefon');
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/');
+    // Harf genişliği cihazdan cihaza değişir; geniş bir yazı tipiyle de sığmalı.
+    await page.evaluate(() => (document.body.style.fontFamily = 'Verdana, "DejaVu Sans", sans-serif'));
     const width = () => page.evaluate(() => document.documentElement.scrollWidth);
     expect(await width()).toBe(320);
     await page.getByRole('button', { name: 'EN: Switch to English' }).click();
