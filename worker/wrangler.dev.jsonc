@@ -1,0 +1,15 @@
+{
+  // Hesap gerektirmeyen deneme ayarı: yapay zeka yok, cevaplar sahte.
+  "name": "mehburai-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "durable_objects": {
+    "bindings": [{ "name": "LIMITER", "class_name": "UsageLimiter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UsageLimiter"] }],
+  "vars": {
+    "MOCK_AI": "true",
+    "ALLOWED_ORIGIN": "http://localhost:5500"
+  }
+}
