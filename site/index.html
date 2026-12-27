@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' blob:; connect-src 'self' https://*.workers.dev http://localhost:8787"
+      content="default-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self' https://*.workers.dev http://localhost:8787"
     />
     <title>MehburAI</title>
     <meta
@@ -130,7 +130,7 @@
             id="plus"
             class="icon-button plus"
             type="button"
-            aria-label="Dosya ekle veya görsel oluştur"
+            aria-label="Dosya ekle, görsel veya şarkı oluştur"
             aria-expanded="false"
             aria-controls="plus-menu"
           >
@@ -152,6 +152,12 @@
                 <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M19 15v4m-2-2h4" />
               </svg>
               Görsel oluştur
+            </button>
+            <button id="sing" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0" />
+              </svg>
+              Şarkı yap
             </button>
           </div>
           <input id="photo-file" type="file" accept="image/*" hidden />
