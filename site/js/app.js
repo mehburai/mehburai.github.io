@@ -1,4 +1,4 @@
-import { ChatError, drawImage, sendChat, writeSong } from './api.js';
+import { ChatError, drawImage, makeVideo, sendChat, writeSong } from './api.js';
 import { API_URL, DOWNLOAD_URL, MAX_MESSAGE } from './config.js';
 import { MAX_FILE, readFile } from './files.js';
 import { lang, setLang, t } from './i18n.js';
@@ -6,6 +6,7 @@ import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
 import { arrange, forgetSongs, songText, songUrl } from './song.js';
 import { createStore } from './storage.js';
+import { createWalk, recordWalk } from './walk.js';
 
 const COUNTER_FROM = MAX_MESSAGE - 200;
 // Tekrar denemenin işe yaramayacağı durumlar.
@@ -13,8 +14,12 @@ const FINAL = {
   user_limit: 'Bugünlük 60 mesajın bitti. Yarın gel ya da uygulamayı indir.',
   site_limit: 'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.',
   image_limit: 'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.',
+  video_limit: 'Bugünlük video hakkın bitti. Yarın yine yapabilirsin, sohbete devam edebilirsin.',
+  video_site_limit: 'Site bugün yapabileceği videoları bitirdi. Yarın yine dene, sohbete devam edebilirsin.',
   unsafe: 'Bunu çizemem. Başka bir şey dene.',
   unsafe_song: 'Bunun şarkısını yapamam. Başka bir şey dene.',
+  unsafe_video: 'Bunun videosunu yapamam. Başka bir şey dene.',
+  not_walker: 'Şimdilik yalnızca dört ayaklı hayvanları yürütebiliyorum. Örneğin: ormanda yürüyen tilki.',
 };
 
 // Fotoğraf olarak açılan türler; ötekiler dosya olarak okunur.
@@ -42,19 +47,20 @@ let currentId = null;
 let active = null;
 // Cevabı alınamayan sohbetler: id -> { code, text (gelen kısım) }.
 const failures = new Map();
-// + düğmesiyle seçilen: fotoğraf { blob, url }, dosya { name, text, cut }, görsel oluşturma veya şarkı yapma.
+// + düğmesiyle seçilen: fotoğraf { blob, url }, dosya { name, text, cut }, görsel oluşturma, şarkı veya video yapma.
 let photo = null;
 let file = null;
 let drawing = false;
 let singing = false;
+let filming = false;
 // Okunmakta olan dosya; bu sırada başka seçim yapılırsa sonucu yok sayılır.
 let reading = null;
 let attachError = '';
 
 // --- Gönderme ---
 
-// draw: çizim isteği, sing: şarkı isteği, image: eklenen fotoğraf (Blob), file: eklenen dosya { name, text }.
-function send(text, { draw, sing, image, file } = {}) {
+// draw: çizim isteği, sing: şarkı isteği, film: video isteği, image: eklenen fotoğraf (Blob), file: eklenen dosya { name, text }.
+function send(text, { draw, sing, film, image, file } = {}) {
   const content = text.trim();
   if (!API_URL || active || !content || content.length > MAX_MESSAGE) return false;
   const chat = (currentId && store.get(currentId)) || store.create();
@@ -64,6 +70,7 @@ function send(text, { draw, sing, image, file } = {}) {
   const message = { role: 'user', content };
   if (draw) message.draw = true;
   if (sing) message.sing = true;
+  if (film) message.video = true;
   if (image) images.put((message.image = crypto.randomUUID()), image);
   if (file) {
     message.file = { id: crypto.randomUUID(), name: file.name };
@@ -88,7 +95,7 @@ async function answer(chatId) {
   let code = null;
   const reply = { role: 'assistant' };
   const { messages: history } = store.get(chatId);
-  const { draw, sing, content: prompt } = history.at(-1);
+  const { draw, sing, video, content: prompt } = history.at(-1);
   try {
     if (draw) {
       const picture = await drawImage({ prompt, signal: run.controller.signal });
@@ -97,6 +104,10 @@ async function answer(chatId) {
     } else if (sing) {
       const song = await writeSong({ prompt, signal: run.controller.signal });
       Object.assign(reply, { content: songText(song), song: { id: crypto.randomUUID(), ...song } });
+    } else if (video) {
+      const pictures = await makeVideo({ prompt, signal: run.controller.signal });
+      Object.assign(reply, { content: prompt, video: { animal: crypto.randomUUID(), scene: crypto.randomUUID() } });
+      if (store.get(chatId)) for (const part of ['animal', 'scene']) images.put(reply.video[part], pictures[part]);
     } else {
       await sendChat({
         messages: history,
@@ -108,11 +119,12 @@ async function answer(chatId) {
       });
     }
     // Boş cevap kaydedilirse API sonraki mesajları reddeder; hata sayılır.
-    if (!draw && !sing && !run.text.trim()) code = 'service';
+    if (!draw && !sing && !video && !run.text.trim()) code = 'service';
   } catch (error) {
     if (run.controller.signal.aborted) code = run.text.trim() ? null : 'stopped';
     else code = error instanceof ChatError ? error.code : 'service';
     if (sing && code === 'unsafe') code = 'unsafe_song';
+    if (video && code === 'unsafe') code = 'unsafe_video';
   }
 
   active = null;
@@ -212,8 +224,9 @@ function renderTail(chat) {
   tail.append(box);
 }
 
-function waitingText({ draw, sing }) {
+function waitingText({ draw, sing, video }) {
   if (draw) return t('Çiziyorum');
+  if (video) return t('Video hazırlıyorum');
   return sing ? t('Besteliyorum') : t('Cevap geliyor');
 }
 
@@ -246,7 +259,7 @@ function renderComposer() {
   $('stop').hidden = !here;
   $('send').disabled = !API_URL || elsewhere || Boolean(reading) || (length === 0 && !photo && !file) || tooLong;
   $('plus').disabled = !API_URL;
-  $('attached').hidden = !photo && !file && !drawing && !singing && !reading;
+  $('attached').hidden = !photo && !file && !drawing && !singing && !filming && !reading;
   $('attached-text').textContent = attachedText();
   $('photo-preview').hidden = !photo;
   if (photo) $('photo-preview').src = photo.url;
@@ -255,7 +268,12 @@ function renderComposer() {
   $('counter').textContent = `${length}/${MAX_MESSAGE}`;
   $('counter').classList.toggle('over', tooLong);
   input.setAttribute('aria-invalid', String(tooLong));
-  input.placeholder = API_URL ? t(placeholder()) : '';
+  const hint = API_URL ? t(placeholder()) : '';
+  if (input.placeholder !== hint) {
+    input.placeholder = hint;
+    // Uzun ipucu dar telefonda iki satır olur; kutu ona göre büyür, sonra küçülür.
+    fitInput();
+  }
   const note = noteText(elsewhere).map((text) => t(text)).join(' ');
   // Aynı yazı yeniden yazılırsa ekran okuyucu her tuşta tekrar okur.
   if ($('note').textContent !== note) $('note').textContent = note;
@@ -265,12 +283,14 @@ function attachedText() {
   if (reading) return t('Okunuyor…');
   if (drawing) return t('Görsel oluştur');
   if (singing) return t('Şarkı yap');
+  if (filming) return t('Video yap');
   return file ? file.name : t('Fotoğraf eklendi');
 }
 
 function placeholder() {
   if (drawing) return 'Ne çizeyim?';
   if (singing) return 'Ne hakkında şarkı yapayım?';
+  if (filming) return 'Hangi hayvan nerede yürüsün?';
   if (photo) return 'Fotoğraf hakkında bir şey sor';
   return file ? 'Dosya hakkında bir şey sor' : 'Bir şey sor';
 }
@@ -287,10 +307,11 @@ function noteText(elsewhere) {
   }
   if (drawing) return ['Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.'];
   if (singing) return ['Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Bir mesaj hakkı sayılır.'];
+  if (filming) return ['Günde 1 video yapabilirsin. Şimdilik yalnızca dört ayaklı hayvanlar yürüyor.'];
   return ['Mesajların internetteki bir servise gider, özel bilgi yazma.'];
 }
 
-function messageElement({ role, content, image, file, draw, song }) {
+function messageElement({ role, content, image, file, draw, song, video }) {
   const box = element('div', `message ${role}`);
   if (role === 'user') {
     if (image) box.append(imageElement(image, 'photo', t('Eklediğin fotoğraf')));
@@ -302,6 +323,7 @@ function messageElement({ role, content, image, file, draw, song }) {
     box.append(content);
   } else if (draw) box.append(imageElement(image, 'picture', content));
   else if (song) box.append(songElement(song));
+  else if (video) box.append(videoElement(video, content));
   else box.append(renderMarkdown(content));
   return box;
 }
@@ -361,6 +383,76 @@ function songElement(song) {
   return figure;
 }
 
+// Yürüyen hayvan: tuvale canlı çizilir; Kaydet, birkaç saniyesini video dosyası yapar.
+function videoElement({ animal, scene }, alt) {
+  const figure = element('div', 'video');
+  const status = element('p', 'muted', t('Hayvan hazırlanıyor…'));
+  figure.append(status);
+  startWalk().catch(() => (status.textContent = t('Bu video açılamadı.')));
+  return figure;
+
+  async function startWalk() {
+    const blobs = await Promise.all([images.get(animal), images.get(scene)]);
+    if (blobs.includes(undefined)) return void (status.textContent = t('Bu görsel artık tarayıcında yok.'));
+    const canvas = Object.assign(element('canvas'), { width: 1280, height: 720 });
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', alt);
+    const walk = createWalk(canvas, ...(await Promise.all(blobs.map((blob) => createImageBitmap(blob)))));
+
+    let playing = false;
+    let seconds = 0;
+    let last = 0;
+    const step = (now) => {
+      // Başka sohbete geçilince tuval sayfadan çıkar; ekran kartı boşuna çalışmasın.
+      if (!canvas.isConnected) return walk.dispose();
+      if (!playing) return;
+      // Sekme arkada kaldıysa aradaki süre atlanır, hayvan ışınlanmaz.
+      seconds += Math.min(0.1, (now - last) / 1000);
+      last = now;
+      walk.draw(seconds);
+      requestAnimationFrame(step);
+    };
+    const toggle = element('button', 'button outline small');
+    toggle.type = 'button';
+    const play = (on) => {
+      if (on === playing) return;
+      playing = on;
+      toggle.textContent = on ? t('Duraklat') : t('Oynat');
+      last = performance.now();
+      if (on) requestAnimationFrame(step);
+    };
+    toggle.addEventListener('click', () => play(!playing));
+
+    const save = element('button', 'button outline small', t('Kaydet'));
+    save.type = 'button';
+    save.addEventListener('click', async () => {
+      save.disabled = toggle.disabled = true;
+      save.textContent = t('Kaydediliyor…');
+      play(true);
+      try {
+        const file = await recordWalk(canvas);
+        const link = element('a');
+        link.href = URL.createObjectURL(file);
+        link.download = `mehburai.${file.type.split('/')[1]}`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+        save.textContent = t('Kaydet');
+      } catch {
+        save.textContent = t('Bu tarayıcı kaydedemedi.');
+      }
+      save.disabled = toggle.disabled = false;
+    });
+
+    const actions = element('div', 'actions');
+    actions.append(toggle, save);
+    status.replaceWith(canvas, actions);
+    walk.draw(0);
+    toggle.textContent = t('Oynat');
+    // Hareket istemeyen ziyaretçide kendiliğinden başlamaz.
+    play(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+}
+
 function typingElement(text) {
   const box = element('p', 'typing muted', text);
   const dots = element('span', 'dots');
@@ -410,7 +502,7 @@ async function removeChat(id, title) {
   if (!(await confirmDelete(t('“{0}” sohbeti silinsin mi?', title), t('Sil')))) return;
   if (active?.chatId === id) active.controller.abort();
   failures.delete(id);
-  images.remove((store.get(id)?.messages ?? []).flatMap((m) => m.image ?? m.file?.id ?? []));
+  images.remove((store.get(id)?.messages ?? []).flatMap((m) => m.image ?? m.file?.id ?? (m.video?.animal ? Object.values(m.video) : [])));
   forgetSongs((store.get(id)?.messages ?? []).flatMap((m) => m.song?.id ?? []));
   store.remove(id);
   render();
@@ -446,13 +538,14 @@ function togglePlus(open) {
   $('plus').setAttribute('aria-expanded', String(open));
 }
 
-// Eklenmiş fotoğrafı, dosyayı, çizim ve şarkı seçimini kaldırır.
+// Eklenmiş fotoğrafı, dosyayı, çizim, şarkı ve video seçimini kaldırır.
 function detach() {
   if (photo) URL.revokeObjectURL(photo.url);
   photo = null;
   file = null;
   drawing = false;
   singing = false;
+  filming = false;
   reading = null;
   attachError = '';
 }
@@ -509,7 +602,7 @@ function closeMenu() {
 
 function submit() {
   const text = input.value.trim() || (photo ? t('Bu fotoğrafta ne var?') : file ? t('Bu dosya ne? Kısaca anlat.') : '');
-  if (reading || !send(text, { draw: drawing, sing: singing, image: photo?.blob, file })) return;
+  if (reading || !send(text, { draw: drawing, sing: singing, film: filming, image: photo?.blob, file })) return;
   detach();
   input.value = '';
   fitInput();
@@ -557,6 +650,13 @@ $('sing').addEventListener('click', () => {
   togglePlus(false);
   detach();
   singing = true;
+  renderComposer();
+  input.focus();
+});
+$('film').addEventListener('click', () => {
+  togglePlus(false);
+  detach();
+  filming = true;
   renderComposer();
   input.focus();
 });

@@ -1,4 +1,6 @@
+import { readFileSync, statSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { POSE } from '../../worker/src/pose.js';
 import { makeExe } from '../site/make-exe.js';
 
 const DOWNLOAD_URL = 'https://github.com/Mehbur07/MehburAI/releases/latest/download/MehburAI.zip';
@@ -380,7 +382,7 @@ test.describe('sohbet listesi', () => {
 test.describe('artı düğmesi', () => {
   const IMAGE_API = 'http://localhost:8787/api/image';
   const PHOTO = 'site/img/logo.webp';
-  const plus = (page) => page.getByRole('button', { name: 'Dosya ekle, görsel veya şarkı oluştur' });
+  const plus = (page) => page.getByRole('button', { name: 'Dosya ekle, görsel, şarkı veya video oluştur' });
   const choose = async (page, name) => {
     await plus(page).click();
     await page.getByRole('button', { name, exact: true }).click();
@@ -667,6 +669,133 @@ test.describe('artı düğmesi', () => {
     await expect(chat(page).getByText('birinci 1')).toBeVisible();
   });
 
+  const VIDEO_API = 'http://localhost:8787/api/video';
+  // Sahte video: hayvan yerine API'nin örnek duruşu, yer yerine renkli çizgiler.
+  async function mockVideo(page, animal = POSE) {
+    await page.route(VIDEO_API, async (route) => {
+      const scene = await page.evaluate(() => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 1792, height: 448 });
+        const context = canvas.getContext('2d');
+        for (let x = 0; x < 1792; x += 64) {
+          context.fillStyle = `hsl(${x} 60% 50%)`;
+          context.fillRect(x, 0, 64, 448);
+        }
+        return canvas.toDataURL('image/jpeg').split(',')[1];
+      });
+      await route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ animal, scene }) });
+    });
+  }
+  // Tuvalin küçük bir kopyası; iki kopya aynıysa görüntü durmuştur.
+  const snapshot = (canvas) =>
+    canvas.evaluate(
+      (node) =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => {
+            const copy = Object.assign(document.createElement('canvas'), { width: 64, height: 36 });
+            copy.getContext('2d').drawImage(node, 0, 0, 64, 36);
+            resolve(copy.toDataURL());
+          });
+        }),
+    );
+
+  test('hayvan yürür, duraklar, kaydedilir, yenileyince durur, silinince resimleri de silinir', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    await mockVideo(page);
+    const requests = await mockApi(page, full('Merhaba.'));
+    await page.goto('/');
+    await choose(page, 'Video yap');
+    await expect(input(page)).toHaveAttribute('placeholder', 'Hangi hayvan nerede yürüsün?');
+    await ask(page, 'Ormanda tilki');
+    const canvas = chat(page).getByRole('img', { name: 'Ormanda tilki' });
+    await expect(canvas).toBeVisible();
+    const first = await snapshot(canvas);
+    await expect.poll(() => snapshot(canvas)).not.toBe(first);
+
+    const download = page.waitForEvent('download');
+    await chat(page).getByRole('button', { name: 'Kaydet' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^mehburai\.(mp4|webm)$/);
+    expect(statSync(await file.path()).size).toBeGreaterThan(20_000);
+    await chat(page).getByRole('button', { name: 'Duraklat' }).click();
+    await expect(chat(page).getByRole('button', { name: 'Oynat' })).toBeVisible();
+
+    await page.reload();
+    await openSidebar(page);
+    await chatItem(page, 'Ormanda tilki').click();
+    await expect(canvas).toBeVisible();
+    // Video isteği yapay zekayla sohbete karışmaz.
+    await ask(page, 'Selam');
+    await expect(chat(page).getByText('Merhaba.')).toBeVisible();
+    expect(requests[0]).toEqual([{ role: 'user', content: 'Selam' }]);
+
+    const saved = () =>
+      page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const open = indexedDB.open('mehburai');
+            open.onsuccess = () => {
+              const count = open.result.transaction('images').objectStore('images').count();
+              count.onsuccess = () => resolve(count.result);
+            };
+          }),
+      );
+    expect(await saved()).toBe(2);
+    await openSidebar(page);
+    await sidebar(page).getByRole('button', { name: '“Ormanda tilki” sohbetini sil' }).click();
+    await page.getByRole('button', { name: 'Sil', exact: true }).click();
+    await expect.poll(saved).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('uzun ipucu yazı kutusuna sığar, gönderince kutu eski boyuna döner', async ({ page }) => {
+    await mockVideo(page);
+    await page.goto('/');
+    const height = () => input(page).evaluate((node) => node.clientHeight);
+    const usual = await height();
+    await choose(page, 'Video yap');
+    expect(await input(page).evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(0);
+    await ask(page, 'tilki');
+    await expect(chat(page).getByRole('img', { name: 'tilki' })).toBeVisible();
+    expect(await height()).toBe(usual);
+  });
+
+  test('hareket istemeyen ziyaretçide yürüyüş kendiliğinden başlamaz', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await mockVideo(page);
+    await page.goto('/');
+    await choose(page, 'Video yap');
+    await ask(page, 'tilki');
+    await expect(chat(page).getByRole('button', { name: 'Oynat' })).toBeVisible();
+  });
+
+  test('hayvan ayırt edilemezse bunu yazar', async ({ page }) => {
+    await mockVideo(page, readFileSync('site/img/og.jpg').toString('base64'));
+    await page.goto('/');
+    await choose(page, 'Video yap');
+    await ask(page, 'tilki');
+    await expect(chat(page).getByText('Bu video açılamadı.')).toBeVisible();
+  });
+
+  for (const [error, status, text] of [
+    ['unsafe', 422, 'Bunun videosunu yapamam. Başka bir şey dene.'],
+    ['not_walker', 422, 'Şimdilik yalnızca dört ayaklı hayvanları yürütebiliyorum.'],
+    ['video_limit', 429, 'Bugünlük video hakkın bitti.'],
+    ['video_site_limit', 429, 'Site bugün yapabileceği videoları bitirdi.'],
+  ]) {
+    test(`video ${error}: nedeni yazar, tekrar denenmez`, async ({ page }) => {
+      await page.route(VIDEO_API, (route) =>
+        route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, ...fail(error, status) }),
+      );
+      await page.goto('/');
+      await choose(page, 'Video yap');
+      await ask(page, 'bir şey');
+      await expect(chat(page).getByText(text)).toBeVisible();
+      await expect(retryButton(page)).toBeHidden();
+    });
+  }
+
   test('menü Esc ile ve dışarı basınca kapanır', async ({ page }) => {
     await page.goto('/');
     const draw = page.getByRole('button', { name: 'Görsel oluştur', exact: true });
@@ -735,7 +864,7 @@ test.describe('indirme ve sayfa', () => {
     await expect(input(page)).toBeDisabled();
     await expect(sendButton(page)).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Kara delikler nasıl oluşur?' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Dosya ekle, görsel veya şarkı oluştur' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Dosya ekle, görsel, şarkı veya video oluştur' })).toBeDisabled();
     await expect(page.getByRole('banner').getByRole('link', { name: 'İndir' })).toHaveAttribute('href', DOWNLOAD_URL);
   });
 

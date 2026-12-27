@@ -29,11 +29,12 @@ export const EN = {
   'Kısa ve komik bir hikâye yaz': 'Write a short, funny story',
   'Kesirleri pizzayla anlat': 'Explain fractions with pizza',
   Kaldır: 'Remove',
-  'Dosya ekle, görsel veya şarkı oluştur': 'Add a file, create an image or a song',
+  'Dosya ekle, görsel, şarkı veya video oluştur': 'Add a file, create an image, a song or a video',
   'Fotoğraf ekle': 'Add photo',
   'Dosya ekle': 'Add file',
   'Görsel oluştur': 'Create image',
   'Şarkı yap': 'Make a song',
+  'Video yap': 'Make a video',
   Mesajın: 'Your message',
   'Bir şey sor': 'Ask anything',
   Gönder: 'Send',
@@ -70,6 +71,13 @@ export const EN = {
   'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.':
     'You’ve used your 5 images for today. You can keep chatting.',
   'Bunu çizemem. Başka bir şey dene.': 'I can’t draw that. Try something else.',
+  'Bunun videosunu yapamam. Başka bir şey dene.': 'I can’t make a video of that. Try something else.',
+  'Şimdilik yalnızca dört ayaklı hayvanları yürütebiliyorum. Örneğin: ormanda yürüyen tilki.':
+    'For now I can only make four-legged animals walk. For example: a fox walking in the forest.',
+  'Bugünlük video hakkın bitti. Yarın yine yapabilirsin, sohbete devam edebilirsin.':
+    'You’ve used your video for today. Come back tomorrow; you can keep chatting.',
+  'Site bugün yapabileceği videoları bitirdi. Yarın yine dene, sohbete devam edebilirsin.':
+    'The site has made all its videos for today. Try again tomorrow; you can keep chatting.',
   'Bunun şarkısını yapamam. Başka bir şey dene.': 'I can’t make a song about that. Try something else.',
   '“{0}” sohbetini sil': 'Delete chat “{0}”',
   '“{0}” sohbeti silinsin mi?': 'Delete the chat “{0}”?',
@@ -77,6 +85,7 @@ export const EN = {
   'Bütün sohbetler silinsin mi?': 'Delete all chats?',
   Çiziyorum: 'Drawing',
   Besteliyorum: 'Composing',
+  'Video hazırlıyorum': 'Making the video',
   'Cevap geliyor': 'Answering',
   'Tekrar dene': 'Try again',
   'Cevabı durdurdun.': 'You stopped the answer.',
@@ -93,6 +102,7 @@ export const EN = {
   'Fotoğraf eklendi': 'Photo added',
   'Ne çizeyim?': 'What should I draw?',
   'Ne hakkında şarkı yapayım?': 'What should the song be about?',
+  'Hangi hayvan nerede yürüsün?': 'Which animal should walk, and where?',
   'Fotoğraf hakkında bir şey sor': 'Ask about the photo',
   'Dosya hakkında bir şey sor': 'Ask about the file',
   'Fotoğraf internetteki bir servise gider. Yüzün, adın ya da özel bilgiler görünmesin.':
@@ -104,6 +114,14 @@ export const EN = {
     'You can create 5 images a day. AI sometimes draws things wrong.',
   'Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Bir mesaj hakkı sayılır.':
     'AI writes the lyrics and the tune, your browser plays the instruments. It counts as one message.',
+  'Günde 1 video yapabilirsin. Şimdilik yalnızca dört ayaklı hayvanlar yürüyor.':
+    'You can make 1 video a day. For now only four-legged animals can walk.',
+  'Hayvan hazırlanıyor…': 'Getting the animal ready…',
+  'Bu video açılamadı.': 'This video couldn’t be opened.',
+  Duraklat: 'Pause',
+  Oynat: 'Play',
+  'Kaydediliyor…': 'Saving…',
+  'Bu tarayıcı kaydedemedi.': 'This browser couldn’t save it.',
   'Çalgılar hazırlanıyor…': 'Getting the instruments ready…',
   'Bu tarayıcı şarkıyı çalamadı. Sözleri aşağıda.': 'This browser couldn’t play the song. The lyrics are below.',
   'Eklediğin fotoğraf': 'Photo you added',

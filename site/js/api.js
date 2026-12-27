@@ -45,9 +45,7 @@ export async function sendChat({ messages, signal, onText }) {
 export async function drawImage({ prompt, signal }) {
   const response = await request('image', { prompt }, signal);
   try {
-    const { image } = await response.json();
-    const bytes = Uint8Array.from(atob(image), (char) => char.charCodeAt(0));
-    return await images.toJpeg(new Blob([bytes], { type: 'image/jpeg' }));
+    return await images.toJpeg(toBlob((await response.json()).image));
   } catch (error) {
     throw signal?.aborted ? error : new ChatError('interrupted');
   }
@@ -61,6 +59,21 @@ export async function writeSong({ prompt, signal }) {
   } catch (error) {
     throw signal?.aborted ? error : new ChatError('interrupted');
   }
+}
+
+// Yürüyen hayvanı çizdirir; hayvanı ve yeri Blob olarak döner. Yürüyüşü tarayıcı yapar (walk.js).
+export async function makeVideo({ prompt, signal }) {
+  const response = await request('video', { prompt }, signal);
+  try {
+    const { animal, scene } = await response.json();
+    return { animal: toBlob(animal), scene: toBlob(scene) };
+  } catch (error) {
+    throw signal?.aborted ? error : new ChatError('interrupted');
+  }
+}
+
+function toBlob(base64) {
+  return new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], { type: 'image/jpeg' });
 }
 
 async function request(path, body, signal) {
@@ -97,17 +110,17 @@ function textOf(data) {
   }
 }
 
-// Modele gidecek konuşma: çizim istekleri çıkarılır, yalnızca son görsel veya dosya eklenir.
+// Modele gidecek konuşma: çizim ve video istekleri çıkarılır, yalnızca son görsel veya dosya eklenir.
 // Son görsel çizilmişse ondan sonraki ilk soruya eklenir ki hakkında konuşulabilsin.
 function conversation(messages) {
   const last = messages.findLastIndex((m) => m.image || m.file);
-  const target = messages[last]?.draw ? messages.findIndex((m, i) => i > last && m.role === 'user' && !m.draw) : last;
+  const target = messages[last]?.draw ? messages.findIndex((m, i) => i > last && m.role === 'user' && !m.draw && !m.video) : last;
   return messages
-    .map(({ role, content, draw }, i) => {
+    .map(({ role, content, draw, video }, i) => {
       const { image, file } = i === target ? messages[last] : {};
-      return { role, content, draw, image, file };
+      return { role, content, skip: draw || video, image, file };
     })
-    .filter((m) => !m.draw);
+    .filter((m) => !m.skip);
 }
 
 // Görselin veya dosyanın kimliği yerine kendisini koyar. Tarayıcıdan silinmişse mesaj onsuz gider.
