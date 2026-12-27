@@ -1,0 +1,17 @@
+{
+  // Yayın ayarı. Faz 5'te kullanılır; ücretsiz planda kalınır.
+  "name": "mehburai-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // Mesajlar ve IP adresleri loglanmasın.
+  "observability": { "enabled": false },
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [{ "name": "LIMITER", "class_name": "UsageLimiter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UsageLimiter"] }],
+  "vars": {
+    "ALLOWED_ORIGIN": "https://mehburai.github.io"
+  }
+}

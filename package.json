@@ -7,7 +7,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "dev:site": "vite site --port 5500 --strictPort",
-    "dev:api": "wrangler dev -c worker/wrangler.dev.jsonc --port 8787"
+    "dev:api": "wrangler dev -c worker/wrangler.dev.jsonc --port 8787",
+    "deploy:api": "wrangler deploy -c worker/wrangler.jsonc"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
