@@ -380,7 +380,7 @@ test.describe('sohbet listesi', () => {
 test.describe('artı düğmesi', () => {
   const IMAGE_API = 'http://localhost:8787/api/image';
   const PHOTO = 'site/img/logo.webp';
-  const plus = (page) => page.getByRole('button', { name: 'Dosya ekle veya görsel oluştur' });
+  const plus = (page) => page.getByRole('button', { name: 'Dosya ekle, görsel veya şarkı oluştur' });
   const choose = async (page, name) => {
     await plus(page).click();
     await page.getByRole('button', { name, exact: true }).click();
@@ -585,6 +585,88 @@ test.describe('artı düğmesi', () => {
     await expect.poll(saved).toBe(0);
   });
 
+  const SONG_API = 'http://localhost:8787/api/song';
+  const four = (text) => [1, 2, 3, 4].map((n) => `${text} ${n}`);
+  const song = {
+    title: 'Tilki Şarkısı', tempo: 150, key: 0, minor: false, style: 'pop', lead: 'piano',
+    verse1: four('birinci'), chorus: four('nakarat'), verse2: four('ikinci'),
+    verseChords: [1, 5, 6, 4], chorusChords: [4, 5, 1, 6],
+    verseMelody: Array(4).fill('3--34-5-2-2-3--.'), chorusMelody: Array(4).fill('8--7--5-6-5-3---'),
+  };
+  async function mockSong(page, reply = { body: JSON.stringify({ song }) }) {
+    const prompts = [];
+    await page.route(SONG_API, (route) => {
+      prompts.push(route.request().postDataJSON().prompt);
+      return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, ...reply });
+    });
+    return prompts;
+  }
+
+  test('şarkı yapılır, çalar, sözü parlar, kaydedilir, yenileyince durur ve sorusu sorulur', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    const prompts = await mockSong(page);
+    const requests = await mockApi(page, full('Tilkiyi anlatıyor.'));
+    await page.goto('/');
+    await choose(page, 'Şarkı yap');
+    await expect(input(page)).toHaveAttribute('placeholder', 'Ne hakkında şarkı yapayım?');
+    await ask(page, 'Neşeli tilki');
+    const audio = chat(page).locator('audio');
+    await expect(audio).toBeVisible({ timeout: 20_000 });
+    expect(prompts).toEqual(['Neşeli tilki']);
+    await expect(chat(page).getByText('Tilki Şarkısı')).toBeVisible();
+    // 2 ölçü giriş + 32 ölçü şarkı + 1 ölçü kapanış, ölçüsü 1,6 sn; sonunda 2 sn yankı.
+    await expect.poll(() => audio.evaluate((node) => Math.round(node.duration))).toBe(58);
+
+    await audio.evaluate((node) => {
+      node.muted = true;
+      node.currentTime = 4;
+      return node.play();
+    });
+    await expect(chat(page).locator('.now')).toHaveText('birinci 1');
+    await expect.poll(() => audio.evaluate((node) => node.currentTime)).toBeGreaterThan(4);
+    await audio.evaluate((node) => node.pause());
+
+    const download = page.waitForEvent('download');
+    await chat(page).getByRole('link', { name: 'Kaydet' }).click();
+    expect((await download).suggestedFilename()).toBe('mehburai.wav');
+    await expect(input(page)).toHaveAttribute('placeholder', 'Bir şey sor');
+
+    await page.reload();
+    await openSidebar(page);
+    await chatItem(page, 'Neşeli tilki').click();
+    await expect(audio).toBeVisible({ timeout: 20_000 });
+    await ask(page, 'Bu şarkı neyi anlatıyor?');
+    await expect(chat(page).getByText('Tilkiyi anlatıyor.')).toBeVisible();
+    // Yapay zekaya notalar değil, yalnızca sözler gider.
+    expect(requests[0]).toEqual([
+      { role: 'user', content: 'Neşeli tilki' },
+      { role: 'assistant', content: expect.stringMatching(/^Tilki Şarkısı\n\nbirinci 1\n/) },
+      { role: 'user', content: 'Bu şarkı neyi anlatıyor?' },
+    ]);
+    expect(errors).toEqual([]);
+  });
+
+  test('uygunsuz şarkı isteğinde nedeni yazar, tekrar denenmez', async ({ page }) => {
+    await mockSong(page, fail('unsafe', 422));
+    await page.goto('/');
+    await choose(page, 'Şarkı yap');
+    await ask(page, 'bir şey');
+    await expect(chat(page).getByText('Bunun şarkısını yapamam. Başka bir şey dene.')).toBeVisible();
+    await expect(retryButton(page)).toBeHidden();
+  });
+
+  test('tarayıcı sesi üretemezse sözler yine görünür', async ({ page }) => {
+    await page.addInitScript(() => delete window.OfflineAudioContext);
+    await mockSong(page);
+    await page.goto('/');
+    await choose(page, 'Şarkı yap');
+    await ask(page, 'tilki');
+    await expect(chat(page).getByText('Bu tarayıcı şarkıyı çalamadı.')).toBeVisible();
+    await expect(chat(page).getByText('birinci 1')).toBeVisible();
+  });
+
   test('menü Esc ile ve dışarı basınca kapanır', async ({ page }) => {
     await page.goto('/');
     const draw = page.getByRole('button', { name: 'Görsel oluştur', exact: true });
@@ -653,7 +735,7 @@ test.describe('indirme ve sayfa', () => {
     await expect(input(page)).toBeDisabled();
     await expect(sendButton(page)).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Kara delikler nasıl oluşur?' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Dosya ekle veya görsel oluştur' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Dosya ekle, görsel veya şarkı oluştur' })).toBeDisabled();
     await expect(page.getByRole('banner').getByRole('link', { name: 'İndir' })).toHaveAttribute('href', DOWNLOAD_URL);
   });
 

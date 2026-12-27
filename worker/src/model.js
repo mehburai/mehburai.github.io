@@ -1,4 +1,4 @@
-import { CHECK_PROMPT, REVIEW_PROMPT, SYSTEM_PROMPT } from './prompt.js';
+import { CHECK_PROMPT, LYRICS_REVIEW_PROMPT, REVIEW_PROMPT, songPrompt, SYSTEM_PROMPT } from './prompt.js';
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const DRAW_MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
@@ -6,6 +6,42 @@ const MOCK_REPLY = 'Bu bir **deneme cevabı**. Gerçek yapay zeka henüz bağlı
 // Deneme modunun resmi: koyu zeminde cyan bir daire.
 const MOCK_PICTURE =
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCABAAEADASIAAhEBAxEB/8QAGQABAQEBAQEAAAAAAAAAAAAAAAUEAgYB/8QALBAAAgEDAwIEBQUAAAAAAAAAAQIAAwURBBJhITEigaHBBhNRkfAjQUJxsf/EABkBAAIDAQAAAAAAAAAAAAAAAAABAgQGA//EAB4RAAIDAAIDAQAAAAAAAAAAAAECAAMREjETMlFB/9oADAMBAAIRAxEAPwDycRElCIia6Ft1moXdToMVwCC3hBz9M94AE9SLMqjWOTJE21bVrqS7m07EZx4cMfSYoEEdxK6v6nYiIhJxETXbKI1FwoU2xtLZIIyDjrj0gBpyRZgqlj+SvZrR8rbqdUv6ndEP8eTz/n99rcRLyqFGCZi21rW5NEl3e1DWKa1EAagDyfg88/gqRGyhhhirsapuSzwbKVYqwIYHBB7ifJSv1EUbkxXGKih8AYx+3tnzk2UWGHJpq38iBvsTbaKgpXPTswJBbb05GPeYoiBw7G681K/Z72JLtF1GsUUaxA1AHk/I54/BUl9WDDRMxZW1TcWiImG53JNBSwMNWYeFPc8QJAGmJEaxuK9yJ8Q1A9y2gHNNApz9/eS51UdqlRqjnLMSSfqTOZRY6dmnqTxoF+RERFOk+qxVgykhgcgjuJRoXzW0V2llqjAA3jqPtj1k2IwxHU5vWlnsNlSrf9a64X5dM57qvX1zJru9Ry9Rmdj3LHJM5iBYnuCVJX6jIiIinSf/2Q==';
+// Deneme modunun şarkısı.
+const MOCK_SONG = `TITLE: Deneme Şarkısı
+TEMPO: 120
+KEY: C major
+STYLE: pop
+LEAD: piano
+VERSE 1:
+Bu bir deneme şarkısı
+Notalar sırayla gelir
+Gerçek yapay zeka uyur
+Tarayıcı bunu çalar
+CHORUS:
+La la la deneme
+La la la söyle
+La la la bir daha
+La la la böyle
+VERSE 2:
+İkinci kıta da burada
+Davullar ona eşlik eder
+Bas gitar alttan yürür
+Şarkı böylece biter
+VERSE MELODY:
+3-345-3-|2-232--.
+1-123-5-|4-321--.
+3-345-3-|2-232--.
+1-123-2-|1---1--.
+CHORUS MELODY:
+6-6-8-6-|5-565--.
+5-5-8-5-|6-533--.
+6-6-8-6-|5-567--.
+8-7-6-5-|8---8--.`;
+
+// Şarkının ilk ölçüleri rastgele verilir; yoksa model hep benzer melodiler yazıyor.
+const VERSE_STARTS = ['3--34-5-', '5-5-3-21', '1-3-5---', '5-653-2-', '3-2-1-23', '.1123-5-', '5--4--3-', '2-3-5-3-', '1-1-5-5-', '3---2-1-'];
+const CHORUS_STARTS = ['8--7--5-', '6-6-5-3-', '5-5-6-8-', '5-8---7-', '8-8-7-65', '.5568-6-', '6---5-6-', '4-5-6-8-', '8-5-6-5-', '5--6--8-'];
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 // Düşünme modu günlük hakkı hızlı bitirir.
 const FAST = { chat_template_kwargs: { enable_thinking: false } };
@@ -69,8 +105,28 @@ export async function isSuitable(env, image) {
   return /^YES\b/i.test(answer);
 }
 
-async function ask(env, max_completion_tokens, messages) {
-  const result = await env.AI.run(MODEL, { messages, max_completion_tokens, temperature: 0, ...FAST });
+// Şarkıyı yazdırır; modelin cevabını olduğu gibi döner (bkz. song.js).
+export async function writeSong(env, prompt) {
+  if (env.MOCK_AI === 'true') return MOCK_SONG;
+  const messages = [
+    { role: 'system', content: songPrompt({ verse: pick(VERSE_STARTS), chorus: pick(CHORUS_STARTS) }) },
+    { role: 'user', content: prompt },
+  ];
+  // Biraz rastgelelik: aynı istek her seferinde aynı şarkıyı vermesin.
+  return ask(env, 900, messages, 0.8);
+}
+
+export async function areLyricsSuitable(env, lyrics) {
+  if (env.MOCK_AI === 'true') return true;
+  const answer = await ask(env, 5, [
+    { role: 'system', content: LYRICS_REVIEW_PROMPT },
+    { role: 'user', content: lyrics },
+  ]);
+  return /^YES\b/i.test(answer);
+}
+
+async function ask(env, max_completion_tokens, messages, temperature = 0) {
+  const result = await env.AI.run(MODEL, { messages, max_completion_tokens, temperature, ...FAST });
   return result.choices?.[0]?.message?.content?.trim() ?? '';
 }
 

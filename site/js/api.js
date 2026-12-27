@@ -53,6 +53,16 @@ export async function drawImage({ prompt, signal }) {
   }
 }
 
+// Şarkı yazdırır; sözleri ve notaları döner. Sesi tarayıcı üretir (song.js).
+export async function writeSong({ prompt, signal }) {
+  const response = await request('song', { prompt }, signal);
+  try {
+    return (await response.json()).song;
+  } catch (error) {
+    throw signal?.aborted ? error : new ChatError('interrupted');
+  }
+}
+
 async function request(path, body, signal) {
   let response;
   try {

@@ -1,9 +1,10 @@
-import { ChatError, drawImage, sendChat } from './api.js';
+import { ChatError, drawImage, sendChat, writeSong } from './api.js';
 import { API_URL, DOWNLOAD_URL, MAX_MESSAGE } from './config.js';
 import { MAX_FILE, readFile } from './files.js';
 import { lang, setLang, t } from './i18n.js';
 import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
+import { arrange, forgetSongs, songText, songUrl } from './song.js';
 import { createStore } from './storage.js';
 
 const COUNTER_FROM = MAX_MESSAGE - 200;
@@ -13,6 +14,7 @@ const FINAL = {
   site_limit: 'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.',
   image_limit: 'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.',
   unsafe: 'Bunu çizemem. Başka bir şey dene.',
+  unsafe_song: 'Bunun şarkısını yapamam. Başka bir şey dene.',
 };
 
 // Fotoğraf olarak açılan türler; ötekiler dosya olarak okunur.
@@ -40,18 +42,19 @@ let currentId = null;
 let active = null;
 // Cevabı alınamayan sohbetler: id -> { code, text (gelen kısım) }.
 const failures = new Map();
-// + düğmesiyle seçilen: fotoğraf { blob, url }, dosya { name, text, cut } veya görsel oluşturma.
+// + düğmesiyle seçilen: fotoğraf { blob, url }, dosya { name, text, cut }, görsel oluşturma veya şarkı yapma.
 let photo = null;
 let file = null;
 let drawing = false;
+let singing = false;
 // Okunmakta olan dosya; bu sırada başka seçim yapılırsa sonucu yok sayılır.
 let reading = null;
 let attachError = '';
 
 // --- Gönderme ---
 
-// draw: çizim isteği, image: eklenen fotoğraf (Blob), file: eklenen dosya { name, text }.
-function send(text, { draw, image, file } = {}) {
+// draw: çizim isteği, sing: şarkı isteği, image: eklenen fotoğraf (Blob), file: eklenen dosya { name, text }.
+function send(text, { draw, sing, image, file } = {}) {
   const content = text.trim();
   if (!API_URL || active || !content || content.length > MAX_MESSAGE) return false;
   const chat = (currentId && store.get(currentId)) || store.create();
@@ -60,6 +63,7 @@ function send(text, { draw, image, file } = {}) {
   if (partial?.trim()) store.append(chat.id, { role: 'assistant', content: partial });
   const message = { role: 'user', content };
   if (draw) message.draw = true;
+  if (sing) message.sing = true;
   if (image) images.put((message.image = crypto.randomUUID()), image);
   if (file) {
     message.file = { id: crypto.randomUUID(), name: file.name };
@@ -84,12 +88,15 @@ async function answer(chatId) {
   let code = null;
   const reply = { role: 'assistant' };
   const { messages: history } = store.get(chatId);
-  const { draw, content: prompt } = history.at(-1);
+  const { draw, sing, content: prompt } = history.at(-1);
   try {
     if (draw) {
       const picture = await drawImage({ prompt, signal: run.controller.signal });
       Object.assign(reply, { content: prompt, draw: true, image: crypto.randomUUID() });
       if (store.get(chatId)) images.put(reply.image, picture);
+    } else if (sing) {
+      const song = await writeSong({ prompt, signal: run.controller.signal });
+      Object.assign(reply, { content: songText(song), song: { id: crypto.randomUUID(), ...song } });
     } else {
       await sendChat({
         messages: history,
@@ -101,10 +108,11 @@ async function answer(chatId) {
       });
     }
     // Boş cevap kaydedilirse API sonraki mesajları reddeder; hata sayılır.
-    if (!draw && !run.text.trim()) code = 'service';
+    if (!draw && !sing && !run.text.trim()) code = 'service';
   } catch (error) {
     if (run.controller.signal.aborted) code = run.text.trim() ? null : 'stopped';
     else code = error instanceof ChatError ? error.code : 'service';
+    if (sing && code === 'unsafe') code = 'unsafe_song';
   }
 
   active = null;
@@ -182,7 +190,7 @@ function renderTail(chat) {
   if (active?.chatId === chat.id) {
     const live = messageElement({ role: 'assistant', content: active.text });
     live.classList.add('live');
-    if (!active.text) live.append(typingElement(chat.messages.at(-1).draw ? t('Çiziyorum') : t('Cevap geliyor')));
+    if (!active.text) live.append(typingElement(waitingText(chat.messages.at(-1))));
     tail.append(live);
     return;
   }
@@ -202,6 +210,11 @@ function renderTail(chat) {
     box.append(retry);
   }
   tail.append(box);
+}
+
+function waitingText({ draw, sing }) {
+  if (draw) return t('Çiziyorum');
+  return sing ? t('Besteliyorum') : t('Cevap geliyor');
 }
 
 function failureText(code) {
@@ -233,7 +246,7 @@ function renderComposer() {
   $('stop').hidden = !here;
   $('send').disabled = !API_URL || elsewhere || Boolean(reading) || (length === 0 && !photo && !file) || tooLong;
   $('plus').disabled = !API_URL;
-  $('attached').hidden = !photo && !file && !drawing && !reading;
+  $('attached').hidden = !photo && !file && !drawing && !singing && !reading;
   $('attached-text').textContent = attachedText();
   $('photo-preview').hidden = !photo;
   if (photo) $('photo-preview').src = photo.url;
@@ -251,11 +264,13 @@ function renderComposer() {
 function attachedText() {
   if (reading) return t('Okunuyor…');
   if (drawing) return t('Görsel oluştur');
+  if (singing) return t('Şarkı yap');
   return file ? file.name : t('Fotoğraf eklendi');
 }
 
 function placeholder() {
   if (drawing) return 'Ne çizeyim?';
+  if (singing) return 'Ne hakkında şarkı yapayım?';
   if (photo) return 'Fotoğraf hakkında bir şey sor';
   return file ? 'Dosya hakkında bir şey sor' : 'Bir şey sor';
 }
@@ -271,10 +286,11 @@ function noteText(elsewhere) {
     return file.cut ? ['Dosya uzun, yalnızca başı okundu.', privacy] : [privacy];
   }
   if (drawing) return ['Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.'];
+  if (singing) return ['Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Bir mesaj hakkı sayılır.'];
   return ['Mesajların internetteki bir servise gider, özel bilgi yazma.'];
 }
 
-function messageElement({ role, content, image, file, draw }) {
+function messageElement({ role, content, image, file, draw, song }) {
   const box = element('div', `message ${role}`);
   if (role === 'user') {
     if (image) box.append(imageElement(image, 'photo', t('Eklediğin fotoğraf')));
@@ -285,6 +301,7 @@ function messageElement({ role, content, image, file, draw }) {
     }
     box.append(content);
   } else if (draw) box.append(imageElement(image, 'picture', content));
+  else if (song) box.append(songElement(song));
   else box.append(renderMarkdown(content));
   return box;
 }
@@ -304,6 +321,43 @@ function imageElement(id, className, alt) {
     save.download = 'mehburai.jpg';
     figure.append(save);
   });
+  return figure;
+}
+
+// Çalar ve sözler. Ses birkaç saniyede hazırlanır; çalarken söylenen satır parlar.
+function songElement(song) {
+  const figure = element('div', 'song');
+  const status = element('p', 'muted', t('Çalgılar hazırlanıyor…'));
+  const lyrics = element('div', 'lyrics');
+  const { lines } = arrange(song);
+  const rows = lines.map(({ text, part }, i) => {
+    if (part !== lines[i - 1]?.part) lyrics.append(element('p', part));
+    const row = element('span', '', text);
+    lyrics.lastChild.append(row);
+    return row;
+  });
+  figure.append(element('p', 'song-title', song.title), status, lyrics);
+
+  songUrl(song).then(
+    (url) => {
+      const audio = element('audio');
+      audio.controls = true;
+      audio.src = url;
+      audio.setAttribute('aria-label', song.title);
+      const mark = () => {
+        const now = audio.currentTime;
+        const on = !audio.ended && now > 0;
+        rows.forEach((row, i) => row.classList.toggle('now', on && now >= lines[i].at && now < lines[i].end));
+      };
+      for (const name of ['timeupdate', 'seeked', 'ended']) audio.addEventListener(name, mark);
+      const save = element('a', 'button outline small', t('Kaydet'));
+      save.href = url;
+      save.download = 'mehburai.wav';
+      status.replaceWith(audio);
+      figure.append(save);
+    },
+    () => (status.textContent = t('Bu tarayıcı şarkıyı çalamadı. Sözleri aşağıda.')),
+  );
   return figure;
 }
 
@@ -357,6 +411,7 @@ async function removeChat(id, title) {
   if (active?.chatId === id) active.controller.abort();
   failures.delete(id);
   images.remove((store.get(id)?.messages ?? []).flatMap((m) => m.image ?? m.file?.id ?? []));
+  forgetSongs((store.get(id)?.messages ?? []).flatMap((m) => m.song?.id ?? []));
   store.remove(id);
   render();
   $('new-chat').focus();
@@ -367,6 +422,7 @@ async function clearChats() {
   active?.controller.abort();
   failures.clear();
   images.clear();
+  forgetSongs();
   store.clear();
   render();
   $('new-chat').focus();
@@ -390,12 +446,13 @@ function togglePlus(open) {
   $('plus').setAttribute('aria-expanded', String(open));
 }
 
-// Eklenmiş fotoğrafı, dosyayı ve çizim seçimini kaldırır.
+// Eklenmiş fotoğrafı, dosyayı, çizim ve şarkı seçimini kaldırır.
 function detach() {
   if (photo) URL.revokeObjectURL(photo.url);
   photo = null;
   file = null;
   drawing = false;
+  singing = false;
   reading = null;
   attachError = '';
 }
@@ -452,7 +509,7 @@ function closeMenu() {
 
 function submit() {
   const text = input.value.trim() || (photo ? t('Bu fotoğrafta ne var?') : file ? t('Bu dosya ne? Kısaca anlat.') : '');
-  if (reading || !send(text, { draw: drawing, image: photo?.blob, file })) return;
+  if (reading || !send(text, { draw: drawing, sing: singing, image: photo?.blob, file })) return;
   detach();
   input.value = '';
   fitInput();
@@ -496,6 +553,19 @@ $('draw').addEventListener('click', () => {
   renderComposer();
   input.focus();
 });
+$('sing').addEventListener('click', () => {
+  togglePlus(false);
+  detach();
+  singing = true;
+  renderComposer();
+  input.focus();
+});
+// Aynı anda tek şarkı çalar.
+document.addEventListener(
+  'play',
+  (event) => document.querySelectorAll('audio').forEach((audio) => audio !== event.target && audio.pause()),
+  true,
+);
 $('detach').addEventListener('click', () => {
   detach();
   renderComposer();

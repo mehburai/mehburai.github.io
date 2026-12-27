@@ -29,10 +29,11 @@ export const EN = {
   'Kısa ve komik bir hikâye yaz': 'Write a short, funny story',
   'Kesirleri pizzayla anlat': 'Explain fractions with pizza',
   Kaldır: 'Remove',
-  'Dosya ekle veya görsel oluştur': 'Add a file or create an image',
+  'Dosya ekle, görsel veya şarkı oluştur': 'Add a file, create an image or a song',
   'Fotoğraf ekle': 'Add photo',
   'Dosya ekle': 'Add file',
   'Görsel oluştur': 'Create image',
+  'Şarkı yap': 'Make a song',
   Mesajın: 'Your message',
   'Bir şey sor': 'Ask anything',
   Gönder: 'Send',
@@ -69,11 +70,13 @@ export const EN = {
   'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.':
     'You’ve used your 5 images for today. You can keep chatting.',
   'Bunu çizemem. Başka bir şey dene.': 'I can’t draw that. Try something else.',
+  'Bunun şarkısını yapamam. Başka bir şey dene.': 'I can’t make a song about that. Try something else.',
   '“{0}” sohbetini sil': 'Delete chat “{0}”',
   '“{0}” sohbeti silinsin mi?': 'Delete the chat “{0}”?',
   Sil: 'Delete',
   'Bütün sohbetler silinsin mi?': 'Delete all chats?',
   Çiziyorum: 'Drawing',
+  Besteliyorum: 'Composing',
   'Cevap geliyor': 'Answering',
   'Tekrar dene': 'Try again',
   'Cevabı durdurdun.': 'You stopped the answer.',
@@ -85,10 +88,11 @@ export const EN = {
   'Sohbet çok yakında açılacak. Uygulamayı şimdi indirebilirsin.':
     'Chat is opening very soon. You can download the app now.',
 
-  // Fotoğraf, dosya ve çizim
+  // Fotoğraf, dosya, çizim ve şarkı
   'Okunuyor…': 'Reading…',
   'Fotoğraf eklendi': 'Photo added',
   'Ne çizeyim?': 'What should I draw?',
+  'Ne hakkında şarkı yapayım?': 'What should the song be about?',
   'Fotoğraf hakkında bir şey sor': 'Ask about the photo',
   'Dosya hakkında bir şey sor': 'Ask about the file',
   'Fotoğraf internetteki bir servise gider. Yüzün, adın ya da özel bilgiler görünmesin.':
@@ -98,6 +102,10 @@ export const EN = {
     'Its text goes to an online service, so it shouldn’t contain private information.',
   'Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.':
     'You can create 5 images a day. AI sometimes draws things wrong.',
+  'Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Bir mesaj hakkı sayılır.':
+    'AI writes the lyrics and the tune, your browser plays the instruments. It counts as one message.',
+  'Çalgılar hazırlanıyor…': 'Getting the instruments ready…',
+  'Bu tarayıcı şarkıyı çalamadı. Sözleri aşağıda.': 'This browser couldn’t play the song. The lyrics are below.',
   'Eklediğin fotoğraf': 'Photo you added',
   'Bu görsel artık tarayıcında yok.': 'This image is no longer in your browser.',
   Kaydet: 'Save',
