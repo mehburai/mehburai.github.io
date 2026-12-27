@@ -7,6 +7,7 @@ const SITE_KEY = 'site';
 // Her işin haktan ne kadar düştüğü. Görsel çizmek yaklaşık 4 mesaj kadar kullanım harcar.
 const COSTS = {
   chat: { site: 1, user: 1, image: 0 },
+  file: { site: 2, user: 1, image: 0 },
   image: { site: 4, user: 1, image: 1 },
   // Çizilmeyen görselin geri verilen kısmı; isteği denetlemek bir mesaj sayılır.
   picture: { site: 3, user: 0, image: 1 },

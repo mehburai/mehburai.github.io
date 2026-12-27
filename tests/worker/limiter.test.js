@@ -105,3 +105,8 @@ it('reddedilen istekte görsel hakkı döner, mesaj hakkı dönmez', async () =>
     expect(count).toBe(20);
   });
 });
+
+it('dosyalı mesaj sitenin hakkından 2 mesajlık yer tutar', async () => {
+  for (let i = 0; i < 150; i++) expect(await s.consume(`10.0.${i >> 3}.1`, DAY1, 'file')).toEqual({ ok: true });
+  expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: false, error: 'site_limit' });
+});

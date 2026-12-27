@@ -127,12 +127,17 @@ kalır. Ölçüm (2026-12-27, gerçek model): sıradan mesaj 2-11, geçmişi dol
 - Cloudflare hesabı ücretsiz planda kalır; sınır aşılırsa para kesilmez,
   istek reddedilir.
 
-## Görseller (v1.1.0)
+## Görseller ve dosyalar (v1.1.0)
 
-Yazı kutusundaki `+` düğmesi iki seçenek açar:
+Yazı kutusundaki `+` düğmesi üç seçenek açar:
 
 - **Fotoğraf ekle:** Tarayıcı fotoğrafı en çok 1024 piksele küçültüp yeniden JPEG yapar; konum gibi
   gizli bilgiler böylece silinir. Gemma fotoğrafa bakıp cevap verir. Her istekte yalnızca son görsel gider.
+- **Dosya ekle:** Dosya tarayıcının içinde okunur (en çok 100 MB); modele yalnızca çıkan yazının ilk 8.000
+  karakteri gider. Yazı ve kod dosyaları, PDF, Word, Excel, PowerPoint, LibreOffice ve zip desteklenir;
+  yazısız (taranmış) PDF'in ilk sayfası fotoğraf gibi eklenir. `.exe` ve `.dll` **çalıştırılmaz**, yalnızca
+  kimliği okunur: ürün, yapımcı, sürüm, imza olup olmadığı, yönetici izni, kütüphaneler, SHA-256. Model bunun
+  virüs taraması olmadığını söyler. Dosyanın içindeki yazılar modele talimat değil, veri olarak verilir.
 - **Görsel oluştur:** `@cf/black-forest-labs/flux-2-klein-4b`, 1024×1024. `flux-1-schnell` de denendi;
   aynı boyutta daha pahalıydı (173'e karşı 104 neuron).
 
@@ -144,9 +149,10 @@ bir daha sorulur. Gerçek kişiler çizilmez.
 |---|---|
 | Kişi başı günlük görsel | 5 (20 mesajın içinden) |
 | Bir görselin site hakkından düşen payı | 4 mesaj (128 neuron; ölçülen yaklaşık 110) |
-| Reddedilen istek | 1 mesaj |
+| Reddedilen çizim isteği | 1 mesaj |
+| Dosyalı mesajın site hakkından düşen payı | 2 mesaj (64 neuron; ölçülen en çok 35) |
 
-Görseller sunucuda saklanmaz; ziyaretçinin tarayıcısında (IndexedDB) durur, sohbet silinince silinir.
+Görseller ve dosya yazıları sunucuda saklanmaz; ziyaretçinin tarayıcısında (IndexedDB) durur, sohbet silinince silinir.
 
 ## Hata durumları
 

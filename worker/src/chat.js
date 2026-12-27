@@ -22,7 +22,9 @@ export async function handleChat(request, env) {
   const parsed = parseMessages(body);
   if (!parsed.ok) return errorResponse(parsed.error);
 
-  return withLimit(request, env, 'chat', async () => {
+  // Dosyanın yazısı uzundur, modele daha pahalıya gelir.
+  const kind = parsed.messages.some((m) => m.file) ? 'file' : 'chat';
+  return withLimit(request, env, kind, async () => {
     const stream = await runModel(env, parsed.messages);
     return new Response(stream, {
       headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' },

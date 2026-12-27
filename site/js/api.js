@@ -16,7 +16,7 @@ export class ChatError extends Error {
 // Mesajları gönderir; cevabın her parçası geldikçe onText çağrılır.
 // Kullanıcı durdurursa AbortError aynen iletilir.
 export async function sendChat({ messages, signal, onText }) {
-  const response = await request('chat', { messages: await withImage(recent(conversation(messages))) }, signal);
+  const response = await request('chat', { messages: await withAttachment(recent(conversation(messages))) }, signal);
   const reader = response.body.getReader();
   // stream: true, iki parçaya bölünen Türkçe harfleri birleştirir.
   const decoder = new TextDecoder();
@@ -87,24 +87,31 @@ function textOf(data) {
   }
 }
 
-// Modele gidecek konuşma: çizim istekleri çıkarılır, yalnızca son görsel eklenir.
+// Modele gidecek konuşma: çizim istekleri çıkarılır, yalnızca son görsel veya dosya eklenir.
 // Son görsel çizilmişse ondan sonraki ilk soruya eklenir ki hakkında konuşulabilsin.
 function conversation(messages) {
-  const last = messages.findLastIndex((m) => m.image);
+  const last = messages.findLastIndex((m) => m.image || m.file);
   const target = messages[last]?.draw ? messages.findIndex((m, i) => i > last && m.role === 'user' && !m.draw) : last;
   return messages
-    .map(({ role, content, draw }, i) => ({ role, content, draw, image: i === target ? messages[last].image : undefined }))
+    .map(({ role, content, draw }, i) => {
+      const { image, file } = i === target ? messages[last] : {};
+      return { role, content, draw, image, file };
+    })
     .filter((m) => !m.draw);
 }
 
-// Görselin kimliği yerine kendisini koyar. Görsel tarayıcıdan silinmişse mesaj onsuz gider.
-function withImage(messages) {
+// Görselin veya dosyanın kimliği yerine kendisini koyar. Tarayıcıdan silinmişse mesaj onsuz gider.
+function withAttachment(messages) {
   return Promise.all(
-    messages.map(async ({ role, content, image }) => ({
-      role,
-      content,
-      image: image && (await images.dataUrl(image)),
-    })),
+    messages.map(async ({ role, content, image, file }) => {
+      const text = file && (await images.get(file.id));
+      return {
+        role,
+        content,
+        image: image && (await images.dataUrl(image)),
+        file: text ? { name: file.name, text } : undefined,
+      };
+    }),
   );
 }
 

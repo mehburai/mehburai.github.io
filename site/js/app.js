@@ -1,5 +1,6 @@
 import { ChatError, drawImage, sendChat } from './api.js';
 import { API_URL, DOWNLOAD_URL, MAX_MESSAGE } from './config.js';
+import { MAX_FILE, readFile } from './files.js';
 import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
 import { createStore } from './storage.js';
@@ -12,6 +13,9 @@ const FINAL = {
   image_limit: 'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.',
   unsafe: 'Bunu çizemem. Başka bir şey dene.',
 };
+
+// Fotoğraf olarak açılan türler; ötekiler dosya olarak okunur.
+const PHOTO = /^image\/(jpeg|png|webp|gif|bmp|avif|heic|heif)$/;
 
 const $ = (id) => document.getElementById(id);
 const sidebar = $('sidebar');
@@ -35,15 +39,18 @@ let currentId = null;
 let active = null;
 // Cevabı alınamayan sohbetler: id -> { code, text (gelen kısım) }.
 const failures = new Map();
-// + düğmesiyle seçilen: eklenmiş fotoğraf { blob, url } veya görsel oluşturma.
+// + düğmesiyle seçilen: fotoğraf { blob, url }, dosya { name, text, cut } veya görsel oluşturma.
 let photo = null;
+let file = null;
 let drawing = false;
-let photoFailed = false;
+// Okunmakta olan dosya; bu sırada başka seçim yapılırsa sonucu yok sayılır.
+let reading = null;
+let attachError = '';
 
 // --- Gönderme ---
 
-// draw: çizim isteği, image: eklenen fotoğraf (Blob).
-function send(text, { draw, image } = {}) {
+// draw: çizim isteği, image: eklenen fotoğraf (Blob), file: eklenen dosya { name, text }.
+function send(text, { draw, image, file } = {}) {
   const content = text.trim();
   if (!API_URL || active || !content || content.length > MAX_MESSAGE) return false;
   const chat = (currentId && store.get(currentId)) || store.create();
@@ -53,6 +60,10 @@ function send(text, { draw, image } = {}) {
   const message = { role: 'user', content };
   if (draw) message.draw = true;
   if (image) images.put((message.image = crypto.randomUUID()), image);
+  if (file) {
+    message.file = { id: crypto.randomUUID(), name: file.name };
+    images.put(message.file.id, file.text);
+  }
   store.append(chat.id, message);
   currentId = chat.id;
   answer(chat.id);
@@ -219,10 +230,10 @@ function renderComposer() {
   const tooLong = length > MAX_MESSAGE;
   $('send').hidden = here;
   $('stop').hidden = !here;
-  $('send').disabled = !API_URL || elsewhere || (length === 0 && !photo) || tooLong;
+  $('send').disabled = !API_URL || elsewhere || Boolean(reading) || (length === 0 && !photo && !file) || tooLong;
   $('plus').disabled = !API_URL;
-  $('attached').hidden = !photo && !drawing;
-  $('attached-text').textContent = drawing ? 'Görsel oluştur' : 'Fotoğraf eklendi';
+  $('attached').hidden = !photo && !file && !drawing && !reading;
+  $('attached-text').textContent = attachedText();
   $('photo-preview').hidden = !photo;
   if (photo) $('photo-preview').src = photo.url;
   examples.forEach((button) => (button.disabled = !API_URL || elsewhere));
@@ -231,25 +242,46 @@ function renderComposer() {
   $('counter').classList.toggle('over', tooLong);
   input.setAttribute('aria-invalid', String(tooLong));
   if (API_URL) {
-    input.placeholder = drawing ? 'Ne çizeyim?' : photo ? 'Fotoğraf hakkında bir şey sor' : 'Bir şey sor';
+    input.placeholder = placeholder();
     const note = noteText(elsewhere);
     // Aynı yazı yeniden yazılırsa ekran okuyucu her tuşta tekrar okur.
     if ($('note').textContent !== note) $('note').textContent = note;
   }
 }
 
+function attachedText() {
+  if (reading) return 'Okunuyor…';
+  if (drawing) return 'Görsel oluştur';
+  return file ? file.name : 'Fotoğraf eklendi';
+}
+
+function placeholder() {
+  if (drawing) return 'Ne çizeyim?';
+  if (photo) return 'Fotoğraf hakkında bir şey sor';
+  return file ? 'Dosya hakkında bir şey sor' : 'Bir şey sor';
+}
+
 function noteText(elsewhere) {
-  if (photoFailed) return 'Bu dosya açılamadı. JPG ya da PNG dene.';
+  if (attachError) return attachError;
   if (elsewhere) return 'Diğer sohbette cevap geliyor. Bitince buradan yazabilirsin.';
   if (photo) return 'Fotoğraf internetteki bir servise gider. Yüzün, adın ya da özel bilgiler görünmesin.';
+  if (file) {
+    const cut = file.cut ? 'Dosya uzun, yalnızca başı okundu. ' : '';
+    return `${cut}İçindeki yazı internetteki bir servise gider, özel bilgi olmasın.`;
+  }
   if (drawing) return 'Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.';
   return 'Mesajların internetteki bir servise gider, özel bilgi yazma.';
 }
 
-function messageElement({ role, content, image, draw }) {
+function messageElement({ role, content, image, file, draw }) {
   const box = element('div', `message ${role}`);
   if (role === 'user') {
     if (image) box.append(imageElement(image, 'photo', 'Eklediğin fotoğraf'));
+    if (file) {
+      const chip = element('div', 'file');
+      chip.append(icon('M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6'), element('span', '', file.name));
+      box.append(chip);
+    }
     box.append(content);
   } else if (draw) box.append(imageElement(image, 'picture', content));
   else box.append(renderMarkdown(content));
@@ -323,7 +355,7 @@ async function removeChat(id, title) {
   if (!(await confirmDelete(`“${title}” sohbeti silinsin mi?`, 'Sil'))) return;
   if (active?.chatId === id) active.controller.abort();
   failures.delete(id);
-  images.remove((store.get(id)?.messages ?? []).flatMap((m) => m.image ?? []));
+  images.remove((store.get(id)?.messages ?? []).flatMap((m) => m.image ?? m.file?.id ?? []));
   store.remove(id);
   render();
   $('new-chat').focus();
@@ -357,24 +389,39 @@ function togglePlus(open) {
   $('plus').setAttribute('aria-expanded', String(open));
 }
 
-// Eklenmiş fotoğrafı ve çizim seçimini kaldırır.
+// Eklenmiş fotoğrafı, dosyayı ve çizim seçimini kaldırır.
 function detach() {
   if (photo) URL.revokeObjectURL(photo.url);
   photo = null;
+  file = null;
   drawing = false;
-  photoFailed = false;
+  reading = null;
+  attachError = '';
 }
 
-async function attachPhoto(file) {
+// Seçilen dosyayı okur ve yazı kutusunun üstüne ekler.
+async function attach(chosen, photoOnly) {
   detach();
-  try {
-    const blob = await images.toJpeg(file);
-    // Küçültme sürerken başka bir seçim yapılmış olabilir.
-    detach();
-    photo = { blob, url: URL.createObjectURL(blob) };
-  } catch {
-    photoFailed = true;
+  if (chosen.size > MAX_FILE) {
+    attachError = 'Bu dosya çok büyük. En çok 100 MB olabilir.';
+    return renderComposer();
   }
+  const mine = {};
+  reading = mine;
+  renderComposer();
+  let result;
+  try {
+    result = photoOnly || PHOTO.test(chosen.type) ? { image: chosen } : await readFile(chosen);
+    if (result.image) result.image = await images.toJpeg(result.image);
+  } catch {
+    result = { error: photoOnly ? 'Bu dosya açılamadı. JPG ya da PNG dene.' : 'Bu dosya açılamadı. Bozuk ya da şifreli olabilir.' };
+  }
+  // Okuma sürerken vazgeçildi ya da başka bir şey seçildi.
+  if (reading !== mine) return;
+  detach();
+  if (result.error) attachError = result.error;
+  else if (result.image) photo = { blob: result.image, url: URL.createObjectURL(result.image) };
+  else file = result;
   renderComposer();
   focusInput();
 }
@@ -403,8 +450,8 @@ function closeMenu() {
 // --- Olaylar ---
 
 function submit() {
-  const text = input.value.trim() || (photo ? 'Bu fotoğrafta ne var?' : '');
-  if (!send(text, { draw: drawing, image: photo?.blob })) return;
+  const text = input.value.trim() || (photo ? 'Bu fotoğrafta ne var?' : file ? 'Bu dosya ne? Kısaca anlat.' : '');
+  if (reading || !send(text, { draw: drawing, image: photo?.blob, file })) return;
   detach();
   input.value = '';
   fitInput();
@@ -427,14 +474,20 @@ input.addEventListener('input', () => {
 $('plus').addEventListener('click', () => togglePlus($('plus-menu').hidden));
 $('add-photo').addEventListener('click', () => {
   togglePlus(false);
-  $('file').click();
+  $('photo-file').click();
 });
-$('file').addEventListener('change', (event) => {
-  const [file] = event.target.files;
-  // Aynı dosya kaldırılıp yeniden seçilebilsin.
-  event.target.value = '';
-  if (file) attachPhoto(file);
+$('add-file').addEventListener('click', () => {
+  togglePlus(false);
+  $('any-file').click();
 });
+for (const picker of [$('photo-file'), $('any-file')]) {
+  picker.addEventListener('change', () => {
+    const [chosen] = picker.files;
+    if (chosen) attach(chosen, picker === $('photo-file'));
+    // Aynı dosya kaldırılıp yeniden seçilebilsin.
+    picker.value = '';
+  });
+}
 $('draw').addEventListener('click', () => {
   togglePlus(false);
   detach();
