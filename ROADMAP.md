@@ -16,7 +16,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 | Faz | Sonunda elimizde ne olur? | Plandaki görev | Durum |
 |---|---|---|---|
 | 0 | GitHub'da kurulu, korumalı proje | 1 | ✅ |
-| 1 | Bilgisayarda çalışan sohbet API'si (sahte cevapla) | 2, 3 | Bekliyor |
+| 1 | Bilgisayarda çalışan sohbet API'si (sahte cevapla) | 2, 3 | ✅ |
 | 2 | Geçmiş, cevap okuma ve biçimlendirme parçaları | 4, 5 | Bekliyor |
 | 3 | Bilgisayarda açılıp denenebilen tam site | 6 | Bekliyor |
 | 4 | Herkese açık site, çalışan indirme düğmesi | 7 | Bekliyor |
@@ -28,7 +28,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - Geliştirme araçları ve test düzeni
 - `mehburai/mehburai.github.io` reposu, `main` koruması, Dependabot uyarıları
 
-## Faz 1: Sohbet API'si (`feature/chat-api`)
+## Faz 1: Sohbet API'si (`feature/chat-api`) ✅
 - Mesaj kontrolü: en çok 1.000 karakter, geçmişin son 6.000 karakteri
 - Günlük sayaç: kişi başı 20, tüm site 300 mesaj
 - MehburAI'nin kişiliği ve cevabın parça parça gelmesi
