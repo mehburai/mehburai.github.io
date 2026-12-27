@@ -443,4 +443,12 @@ test.describe('indirme ve sayfa', () => {
     await page.getByRole('link', { name: 'Sohbete dön' }).click();
     await expect(page.getByRole('heading', { name: /Merhaba, ben MehburAI/ })).toBeVisible();
   });
+
+  test('arama motorları site haritasını bulur', async ({ request }) => {
+    const robots = await (await request.get('/robots.txt')).text();
+    expect(robots).toContain('User-agent: *');
+    expect(robots).toContain('Sitemap: https://mehburai.github.io/sitemap.xml');
+    const sitemap = await (await request.get('/sitemap.xml')).text();
+    expect(sitemap).toContain('<loc>https://mehburai.github.io/</loc>');
+  });
 });

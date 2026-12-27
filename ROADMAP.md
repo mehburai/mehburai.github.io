@@ -19,7 +19,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 | 1 | Bilgisayarda çalışan sohbet API'si (sahte cevapla) | 2, 3 | ✅ |
 | 2 | Geçmiş, cevap okuma ve biçimlendirme parçaları | 4, 5 | ✅ |
 | 3 | Bilgisayarda açılıp denenebilen tam site | 6 | ✅ |
-| 4 | Herkese açık site, çalışan indirme düğmesi | 7 | Bekliyor |
+| 4 | Herkese açık site, çalışan indirme düğmesi | 7 | ✅ |
 | 5 | Gerçek yapay zekayla sohbet, `v1.0.0` | 8 | Bekliyor |
 
 ## Faz 0: Hazırlık (`main`) ✅
@@ -45,7 +45,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - Hata ve "bugünlük doldu" mesajları
 - **Onay noktası:** ekran görüntüleri proje sahibine gösterilir, beğenilmeden merge edilmez
 
-## Faz 4: Yayın (`chore/pages-deploy`)
+## Faz 4: Yayın (`chore/pages-deploy`) ✅
 - Her PR'da otomatik test, `main`'e merge olunca otomatik yayın
 - `robots.txt` ve `sitemap.xml`
 - Site açılır: indirme çalışır, sohbet kutusunda "çok yakında açılacak" yazar

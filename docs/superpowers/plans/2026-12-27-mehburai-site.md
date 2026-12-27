@@ -313,7 +313,7 @@ Ek durumlar: 429 `{error:'user_limit'}` → `code: 'user_limit'`; `fetch` reddi 
 - Modify: `README.md`, `CHANGELOG.md`, `PROGRESS.md`
 
 - [ ] **Step 1:** `test.yml`: PR'larda `pnpm install --frozen-lockfile`, `pnpm test`, `pnpm test:e2e`. `pages.yml`: main'e merge olunca yalnızca `site/` klasörünü yayınlar; izinler `contents: read`, `pages: write`, `id-token: write`. Action'ların güncel ana sürümleri kullanılır.
-- [ ] **Step 2:** Pages kaynağını GitHub Actions yap: `gh api -X POST repos/mehburai/mehburai.github.io/pages -f build_type=workflow`.
+- [ ] **Step 2:** Pages kaynağını GitHub Actions yap: `gh api -X PUT repos/mehburai/mehburai.github.io/pages -f build_type=workflow` (Pages bu repoda kendiliğinden açıldığı için `POST` değil `PUT`).
 - [ ] **Step 3:** Commit: `chore: publish site with GitHub Pages`. PR aç, kontroller yeşilse merge et.
 - [ ] **Step 4:** Doğrula: `https://mehburai.github.io/` 200 döner, konsolda hata yok, indirme düğmesi `MehburAI.zip` indirir, sohbet kutusu "çok yakında" yazar.
 

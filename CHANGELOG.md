@@ -12,3 +12,5 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Sohbet geçmişi, cevabı geldikçe okuma ve güvenli biçimlendirme parçaları yazıldı.
 - Sohbet sayfası, indirme bölümü, telefon görünümü ve 404 sayfası yapıldı.
 - Siteyi tarayıcıda baştan sona deneyen testler eklendi.
+- Site `mehburai.github.io` adresinde yayına alındı; `main`'e giren her değişiklik kendiliğinden yayınlanır.
+- Testler her Pull Request'te kendiliğinden çalışır; arama motorları için `robots.txt` ve `sitemap.xml` eklendi.

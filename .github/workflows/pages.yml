@@ -1,0 +1,33 @@
+# main'e merge olunca yalnızca site/ klasörünü GitHub Pages'te yayınlar.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  # Gerekirse Actions sekmesinden elle de başlatılabilir.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Başlamış bir yayın yarıda kesilmez, yenisi sırasını bekler.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
