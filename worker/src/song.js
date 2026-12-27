@@ -1,5 +1,5 @@
 import { errorResponse, readJson, TOO_LONG, withLimit } from './chat.js';
-import { areLyricsSuitable, writeSong } from './model.js';
+import { areLyricsSuitable, spellLyrics, writeSong } from './model.js';
 import { parseMessages } from './validate.js';
 
 const KEYS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -31,8 +31,22 @@ export async function handleSong(request, env) {
     if (!song) return errorResponse('service');
     const lyrics = [song.title, ...song.verse1, ...song.chorus, ...song.verse2].join('\n');
     if (!(await areLyricsSuitable(env, lyrics))) return errorResponse('unsafe');
-    return Response.json({ song }, { headers: { 'Cache-Control': 'no-store' } });
+    const { language, ...sheet } = song;
+    if (!/^(turkish|türkçe|$)/i.test(language)) sheet.spoken = await spokenLyrics(env, song);
+    return Response.json({ song: sheet }, { headers: { 'Cache-Control': 'no-store' } });
   });
+}
+
+// Sözlerin okunuşu; alınamazsa undefined döner ve sözler yazıldığı gibi okunur, şarkı yine de gelir.
+async function spokenLyrics(env, { verse1, chorus, verse2 }) {
+  const answer = await spellLyrics(env, [...verse1, ...chorus, ...verse2].join('\n')).catch(() => '');
+  // Çift yazılan ünlü iki hece okunur; "triiz" yerine "triz" gerekir.
+  const lines = answer
+    .split('\n')
+    .map((value) => value.trim().replace(/([aeıioöuü])\1+/gi, '$1').slice(0, MAX_LINE))
+    .filter(Boolean);
+  if (lines.length !== 3 * LINES) return undefined;
+  return { verse1: lines.slice(0, 4), chorus: lines.slice(4, 8), verse2: lines.slice(8) };
 }
 
 // Modelin yazdığı şarkıyı denetler ve sayılara çevirir. Küçük hataları düzeltir;
@@ -62,6 +76,7 @@ export function parseSong(text, random = Math.random) {
   const verseChords = pick(CHORDS[minor ? 'minor' : 'major']);
   return {
     title,
+    language: field('LANGUAGE'),
     tempo: Math.min(150, Math.max(70, parseInt(field('TEMPO'), 10) || 110)),
     key: KEYS[field('KEY')[0]?.toUpperCase()] ?? 0,
     minor,

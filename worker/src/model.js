@@ -1,5 +1,5 @@
 import { POSE } from './pose.js';
-import { CHECK_PROMPT, LYRICS_REVIEW_PROMPT, REVIEW_PROMPT, songPrompt, SYSTEM_PROMPT, VIDEO_PROMPT } from './prompt.js';
+import { CHECK_PROMPT, LYRICS_REVIEW_PROMPT, REVIEW_PROMPT, songPrompt, SPOKEN_PROMPT, SYSTEM_PROMPT, VIDEO_PROMPT } from './prompt.js';
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const DRAW_MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
@@ -9,6 +9,7 @@ const MOCK_PICTURE =
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCABAAEADASIAAhEBAxEB/8QAGQABAQEBAQEAAAAAAAAAAAAAAAUEAgYB/8QALBAAAgEDAwIEBQUAAAAAAAAAAQIAAwURBBJhITEigaHBBhNRkfAjQUJxsf/EABkBAAIDAQAAAAAAAAAAAAAAAAABAgQGA//EAB4RAAIDAAIDAQAAAAAAAAAAAAECAAMREjETMlFB/9oADAMBAAIRAxEAPwDycRElCIia6Ft1moXdToMVwCC3hBz9M94AE9SLMqjWOTJE21bVrqS7m07EZx4cMfSYoEEdxK6v6nYiIhJxETXbKI1FwoU2xtLZIIyDjrj0gBpyRZgqlj+SvZrR8rbqdUv6ndEP8eTz/n99rcRLyqFGCZi21rW5NEl3e1DWKa1EAagDyfg88/gqRGyhhhirsapuSzwbKVYqwIYHBB7ifJSv1EUbkxXGKih8AYx+3tnzk2UWGHJpq38iBvsTbaKgpXPTswJBbb05GPeYoiBw7G681K/Z72JLtF1GsUUaxA1AHk/I54/BUl9WDDRMxZW1TcWiImG53JNBSwMNWYeFPc8QJAGmJEaxuK9yJ8Q1A9y2gHNNApz9/eS51UdqlRqjnLMSSfqTOZRY6dmnqTxoF+RERFOk+qxVgykhgcgjuJRoXzW0V2llqjAA3jqPtj1k2IwxHU5vWlnsNlSrf9a64X5dM57qvX1zJru9Ry9Rmdj3LHJM5iBYnuCVJX6jIiIinSf/2Q==';
 // Deneme modunun şarkısı.
 const MOCK_SONG = `TITLE: Deneme Şarkısı
+LANGUAGE: Turkish
 TEMPO: 120
 KEY: C major
 STYLE: pop
@@ -170,6 +171,13 @@ export async function areLyricsSuitable(env, lyrics) {
   ]);
   return /^YES\b/i.test(answer);
 }
+
+// Türkçe olmayan sözlerin Türkçe harflerle okunuşu.
+export const spellLyrics = (env, lyrics) =>
+  ask(env, 400, [
+    { role: 'system', content: SPOKEN_PROMPT },
+    { role: 'user', content: lyrics },
+  ]);
 
 async function ask(env, max_completion_tokens, messages, temperature = 0) {
   const result = await env.AI.run(MODEL, { messages, max_completion_tokens, temperature, ...FAST });
