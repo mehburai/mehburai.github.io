@@ -20,7 +20,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 | 2 | Geçmiş, cevap okuma ve biçimlendirme parçaları | 4, 5 | ✅ |
 | 3 | Bilgisayarda açılıp denenebilen tam site | 6 | ✅ |
 | 4 | Herkese açık site, çalışan indirme düğmesi | 7 | ✅ |
-| 5 | Gerçek yapay zekayla sohbet, `v1.0.0` | 8 | Bekliyor |
+| 5 | Gerçek yapay zekayla sohbet, `v1.0.0` | 8 | ✅ |
 
 ## Faz 0: Hazırlık (`main`) ✅
 - **Önce gereken:** GitHub'da `mehburai` organizasyonu
@@ -50,7 +50,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - `robots.txt` ve `sitemap.xml`
 - Site açılır: indirme çalışır, sohbet kutusunda "çok yakında açılacak" yazar
 
-## Faz 5: Gerçek sohbet (`feature/enable-chat`)
+## Faz 5: Gerçek sohbet (`feature/enable-chat`) ✅
 - **Önce gereken:** hesap sahibinin bu bilgisayarda Cloudflare'e giriş yapması
 - Worker'ın yayını, gerçek modelle 5 deneme sorusu
 - Mesaj başına kullanım ölçülür, gerekirse günlük sınır düşürülür

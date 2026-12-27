@@ -14,3 +14,4 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Siteyi tarayıcıda baştan sona deneyen testler eklendi.
 - Site `mehburai.github.io` adresinde yayına alındı; `main`'e giren her değişiklik kendiliğinden yayınlanır.
 - Testler her Pull Request'te kendiliğinden çalışır; arama motorları için `robots.txt` ve `sitemap.xml` eklendi.
+- Sohbet açıldı: sorulara artık gerçek yapay zeka (Gemma 4 26B) cevap verir, matematiği düz yazıyla anlatır.
