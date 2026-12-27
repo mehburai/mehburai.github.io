@@ -1,4 +1,5 @@
-import { CHECK_PROMPT, LYRICS_REVIEW_PROMPT, REVIEW_PROMPT, songPrompt, SYSTEM_PROMPT } from './prompt.js';
+import { POSE } from './pose.js';
+import { CHECK_PROMPT, LYRICS_REVIEW_PROMPT, REVIEW_PROMPT, songPrompt, SYSTEM_PROMPT, VIDEO_PROMPT } from './prompt.js';
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const DRAW_MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
@@ -82,16 +83,61 @@ export async function drawPicture(env, description) {
   if (env.MOCK_AI === 'true') return MOCK_PICTURE;
   // "Çocuklara uygun" yazılırsa model her şeyi pastel çocuk kitabı gibi çizer. Uygunluğu
   // istek denetimi ve bitmiş resmin denetimi sağlar.
+  return paint(env, `${description.replace(/\.$/, '')}. Safe for work.`, 1024, 1024);
+}
+
+// reference: örnek alınacak resim (JPEG, base64).
+async function paint(env, prompt, width, height, reference) {
   const form = new FormData();
-  form.append('prompt', `${description.replace(/\.$/, '')}. Safe for work.`);
-  form.append('width', '1024');
-  form.append('height', '1024');
+  form.append('prompt', prompt);
+  form.append('width', String(width));
+  form.append('height', String(height));
+  if (reference) {
+    const bytes = Uint8Array.from(atob(reference), (char) => char.charCodeAt(0));
+    form.append('input_image_0', new Blob([bytes], { type: 'image/jpeg' }), 'pose.jpg');
+  }
   const packed = new Response(form);
   const { image } = await env.AI.run(DRAW_MODEL, {
     multipart: { body: packed.body, contentType: packed.headers.get('Content-Type') },
   });
   if (!image) throw new Error('empty image');
   return image;
+}
+
+// Video isteğini denetler; { animal, place } ya da { error } döner. Beklenmeyen cevap da "uygun değil" sayılır.
+export async function planVideo(env, prompt) {
+  if (env.MOCK_AI === 'true') return { animal: prompt, place: prompt };
+  const answer = await ask(env, 150, [
+    { role: 'system', content: VIDEO_PROMPT },
+    { role: 'user', content: prompt },
+  ]);
+  if (/^OTHER\b/i.test(answer)) return { error: 'not_walker' };
+  const [, animal, place] = /^ANIMAL:[ \t]*(\S.*)\n+PLACE:[ \t]*(\S.*)$/i.exec(answer) ?? [];
+  return place ? { animal, place } : { error: 'unsafe' };
+}
+
+// Hayvanı düz yeşil zeminde, bacakları ayrı duracak biçimde çizer.
+export async function drawAnimal(env, animal) {
+  if (env.MOCK_AI === 'true') return POSE;
+  const prompt = [
+    `Turn the roughly painted animal into ${animal.replace(/\.$/, '')}, sharp realistic wildlife photo,`,
+    'exact side view facing right, soft even light, clean smooth belly.',
+    'Keep exactly the same pose, size, place and the same four separate leg positions.',
+    'Keep the background one flat pure green color with no shadow and no ground. Safe for work.',
+  ].join(' ');
+  return paint(env, prompt, 1024, 576, POSE);
+}
+
+// Hayvanın önünden yürüyeceği geniş yeri çizer.
+export async function drawScene(env, place) {
+  if (env.MOCK_AI === 'true') return MOCK_PICTURE;
+  const prompt = [
+    `Realistic wide panorama photo of ${place.replace(/\.$/, '')}, photographed straight from the side, like the backdrop of a side-scrolling game.`,
+    'The bottom quarter of the picture is one flat, level, straight strip of open ground, running horizontally from the left edge to the right edge.',
+    'No road or path leading into the distance, no curves, nothing standing on the strip.',
+    'No animals, no people. Natural light. Safe for work.',
+  ].join(' ');
+  return paint(env, prompt, 1792, 448);
 }
 
 export async function isSuitable(env, image) {

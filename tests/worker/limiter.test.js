@@ -107,6 +107,28 @@ it('reddedilen istekte görsel hakkı döner, mesaj hakkı dönmez', async () =>
   });
 });
 
+it('kişi başı günde 1, sitede 5 video yapılır; sohbet sürer', async () => {
+  expect(await s.consume('1.2.3.4', DAY1, 'video')).toEqual({ ok: true });
+  expect(await s.consume('1.2.3.4', DAY1, 'video')).toEqual({ ok: false, error: 'video_limit' });
+  expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: true });
+  for (let i = 0; i < 4; i++) expect(await s.consume(`10.0.${i}.1`, DAY1, 'video')).toEqual({ ok: true });
+  expect(await s.consume('9.9.9.9', DAY1, 'video')).toEqual({ ok: false, error: 'video_site_limit' });
+  expect(await s.consume('1.2.3.4', DAY2, 'video')).toEqual({ ok: true });
+});
+
+it('reddedilen istekte video hakkı döner, mesaj hakkı dönmez', async () => {
+  for (let i = 0; i < 60; i++) {
+    expect(await s.consume('1.2.3.4', DAY1, 'video')).toEqual({ ok: true });
+    await s.release('1.2.3.4', DAY1, 'clip');
+  }
+  expect(await s.consume('1.2.3.4', DAY1, 'video')).toEqual({ ok: false, error: 'user_limit' });
+  expect(await s.consume('5.6.7.8', DAY1, 'video')).toEqual({ ok: true });
+  await runInDurableObject(s, (_, state) => {
+    const { count } = state.storage.sql.exec("SELECT count FROM usage WHERE key = 'site'").one();
+    expect(count).toBe(60 + 15);
+  });
+});
+
 it.each(['file', 'song'])('%s sitenin hakkından 2 mesajlık yer tutar', async (kind) => {
   for (let i = 0; i < 300; i++) expect(await s.consume(`10.0.${i >> 3}.1`, DAY1, kind)).toEqual({ ok: true });
   expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: false, error: 'site_limit' });

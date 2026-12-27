@@ -4,7 +4,11 @@ const USER_LIMIT = 60;
 // Cloudflare'in günlük ücretsiz hakkı 10.000 neuron. Bir pay 16 neuron sayılır; sıradan mesaj 2-11 harcar.
 const SITE_LIMIT = 600;
 const IMAGE_LIMIT = 5;
+// Bir video yaklaşık 235 neuron: iki çizim ve denetimleri.
+const VIDEO_LIMIT = 1;
+const SITE_VIDEO_LIMIT = 5;
 const SITE_KEY = 'site';
+const SITE_VIDEO_KEY = 'site-video';
 // Her işin haktan ne kadar düştüğü. Görsel çizmek yaklaşık 110 neuron harcar.
 const COSTS = {
   chat: { site: 1, user: 1, image: 0 },
@@ -13,10 +17,14 @@ const COSTS = {
   image: { site: 7, user: 1, image: 1 },
   // Çizilmeyen görselin geri verilen kısmı; isteği denetlemek bir mesaj sayılır.
   picture: { site: 6, user: 0, image: 1 },
+  video: { site: 15, user: 1, image: 0, video: 1 },
+  // Çizilmeyen videonun geri verilen kısmı.
+  clip: { site: 14, user: 0, image: 0, video: 1 },
 };
 
 const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
 const imageKey = (key) => `image:${key}`;
+const videoKey = (key) => `video:${key}`;
 const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
 // Bir ev IPv6'da çok sayıda adres kullanabilir; ilk 4 grup (/64) tek kişi sayılır.
@@ -53,6 +61,10 @@ export class UsageLimiter extends DurableObject {
     if (this.#count(day, SITE_KEY) + cost.site > SITE_LIMIT) return { ok: false, error: 'site_limit' };
     if (this.#count(day, key) + cost.user > USER_LIMIT) return { ok: false, error: 'user_limit' };
     if (this.#count(day, imageKey(key)) + cost.image > IMAGE_LIMIT) return { ok: false, error: 'image_limit' };
+    if (cost.video) {
+      if (this.#count(day, videoKey(key)) >= VIDEO_LIMIT) return { ok: false, error: 'video_limit' };
+      if (this.#count(day, SITE_VIDEO_KEY) >= SITE_VIDEO_LIMIT) return { ok: false, error: 'video_site_limit' };
+    }
     this.#add(day, key, cost, 1);
     return { ok: true };
   }
@@ -66,7 +78,14 @@ export class UsageLimiter extends DurableObject {
   }
 
   #add(day, key, cost, sign) {
-    for (const [k, amount] of [[SITE_KEY, cost.site], [key, cost.user], [imageKey(key), cost.image]]) {
+    const parts = [
+      [SITE_KEY, cost.site],
+      [key, cost.user],
+      [imageKey(key), cost.image],
+      [videoKey(key), cost.video],
+      [SITE_VIDEO_KEY, cost.video],
+    ];
+    for (const [k, amount] of parts) {
       if (!amount) continue;
       this.sql.exec(
         'INSERT INTO usage VALUES (?1, ?2, MAX(0, ?3)) ON CONFLICT (day, key) DO UPDATE SET count = MAX(0, count + ?3)',

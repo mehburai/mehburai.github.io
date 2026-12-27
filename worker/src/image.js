@@ -2,6 +2,9 @@ import { errorResponse, readJson, TOO_LONG, withLimit } from './chat.js';
 import { checkDrawing, drawPicture, isSuitable } from './model.js';
 import { parseMessages } from './validate.js';
 
+// 3030: çizim modelinin kendi filtresi isteği uygunsuz buldu.
+export const isFlagged = (error) => /\b3030\b|nsfw|flagged/i.test(error?.message);
+
 // Görsel çizer: istek denetlenir, resim çizilir, gösterilmeden önce resme de bakılır.
 export async function handleImage(request, env) {
   const body = await readJson(request);
@@ -21,8 +24,7 @@ export async function handleImage(request, env) {
     try {
       image = await drawPicture(env, description);
     } catch (error) {
-      // 3030: çizim modelinin kendi filtresi isteği uygunsuz buldu.
-      if (!/\b3030\b|nsfw|flagged/i.test(error?.message)) throw error;
+      if (!isFlagged(error)) throw error;
       await release('picture');
       return errorResponse('unsafe');
     }

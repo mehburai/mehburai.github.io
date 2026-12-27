@@ -41,6 +41,12 @@ cp node_modules/pdfjs-dist/legacy/build/pdf.min.mjs node_modules/pdfjs-dist/lega
 API yalnızca sözleri ve notaları gönderir (`worker/src/song.js`). Sesi tarayıcı üretir (`site/js/song.js`), hazır ses
 dosyası yoktur; bu yüzden ücretsizdir. `pnpm dev:api` hep aynı deneme şarkısını verir.
 
+## Videolar
+
+API iki resim gönderir (`worker/src/video.js`): düz yeşil zeminde duran hayvan ve yürüyeceği yer. `site/js/walk.js` yeşili
+siler, hayvanı kukla gibi eklemlerinden büker, yeri de arkadan kaydırır; bu yüzden ücretsizdir. Çizim modeli hayvanı
+`worker/src/pose.js` içindeki örnek duruşta çizer. Eklemlerin yeri bu duruştan bilindiği için ikisi birlikte değişir.
+
 ## Diller
 
 Türkçe yazılar HTML'de ve `site/js/app.js` içinde durur, İngilizceleri `site/js/i18n.js` sözlüğündedir. Yeni bir yazı

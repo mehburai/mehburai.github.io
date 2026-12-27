@@ -11,6 +11,7 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Çizimler artık pastel ve gökkuşağı renkli değil, gerçekçi ışık ve doğal renklerle çıkıyor. Tarz yazılırsa (çizgi film, suluboya gibi) o tarz kullanılır.
 - `+` düğmesine “Şarkı yap” geldi: yapay zeka sözleri ve melodiyi yazar, çalgıları tarayıcı çalar. Söylenen satır parlar, şarkı kaydedilebilir; bir mesaj hakkı sayılır.
 - Şarkı istekleri ve yazılan sözler çocuklara uygunluk için denetlenir.
+- `+` düğmesine “Video yap” geldi: yazılan dört ayaklı hayvan, istenen yerde gerçekten yürür ve video olarak kaydedilebilir (günde 1).
 - Site İngilizce de kullanılabilir: üstteki EN düğmesi dili değiştirir, seçim hatırlanır.
 - Dosya eklenip incelenebilir: yazı, kod, PDF, Word, Excel, PowerPoint, zip ve `.exe`. Dosya tarayıcının içinde okunur, programlar çalıştırılmaz.
 - Açılınca devleşen belgeler (zip bombası) sayfayı dondurmaz; dosyanın içine gizlenen talimatlar kullanıcı mesajı gibi görünemez.

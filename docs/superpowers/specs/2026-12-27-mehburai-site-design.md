@@ -155,6 +155,19 @@ bir daha sorulur. Gerçek kişiler çizilmez.
 
 Görseller ve dosya yazıları sunucuda saklanmaz; ziyaretçinin tarayıcısında (IndexedDB) durur, sohbet silinince silinir.
 
+## Yürüyen hayvan videosu (v1.1.0)
+
+Cloudflare'in ücretsiz hakkında video modeli yoktur. Onun yerine hayvan ve yer birer kez çizilir, yürüyüşü tarayıcı yapar.
+Gemma isteği denetler ve hayvanı yerden ayırır; iki resim de gösterilmeden önce denetlenir. Yalnızca dört ayaklı hayvanlar
+yürür (dinozor, ejderha gibi hayali olanlar da). Yeşil hayvan altın kahve çizilir, çünkü yeşil zemin silinirken o da silinirdi.
+
+| Sınır | Değer |
+|---|---|
+| Kişi başı günlük video | 1 (60 mesajın içinden) |
+| Bütün sitede günlük video | 5 |
+| Bir videonun site hakkından düşen payı | 15 mesaj (yaklaşık 235 neuron) |
+| Reddedilen video isteği | 1 mesaj |
+
 ## Dil (v1.1.0)
 
 Site Türkçe açılır. Üstteki `EN` / `TR` düğmesi dili değiştirir, seçim tarayıcıda hatırlanır. Yapay zeka hangi dilde
