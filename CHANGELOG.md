@@ -5,6 +5,8 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
 ### Eklendi
 - Projenin tasarımı, yapım planı, yol haritası ve README dosyası hazırlandı.
 - Geliştirme araçları ve test düzeni kuruldu.
