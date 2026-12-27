@@ -1,9 +1,10 @@
 import { errorResponse, handleChat } from './chat.js';
 import { handleImage } from './image.js';
+import { handleSong } from './song.js';
 
 export { UsageLimiter } from './limiter.js';
 
-const ROUTES = { '/api/chat': handleChat, '/api/image': handleImage };
+const ROUTES = { '/api/chat': handleChat, '/api/image': handleImage, '/api/song': handleSong };
 
 export default {
   async fetch(request, env) {
