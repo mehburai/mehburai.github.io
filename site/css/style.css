@@ -106,6 +106,7 @@ svg {
   border: 1px solid transparent;
   border-radius: 0.75rem;
   background: none;
+  color: inherit;
   font-weight: 600;
   text-decoration: none;
 }
@@ -485,6 +486,28 @@ summary::after {
   background: color-mix(in srgb, var(--accent) 11%, var(--card));
   white-space: pre-wrap;
 }
+/* Görsellerin yeri, dosya gelmeden önce de bellidir. */
+.photo img {
+  display: block;
+  height: 11rem;
+  max-width: 100%;
+  margin-bottom: 0.5rem;
+  border-radius: 0.6rem;
+  object-fit: cover;
+}
+.picture {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+.picture img {
+  width: min(100%, 24rem);
+  aspect-ratio: 1;
+  border: 1px solid var(--trace);
+  border-radius: 1rem;
+  background: var(--card);
+  object-fit: cover;
+}
 /* Yalnızca az önce gönderilen mesaj ve gelmekte olan cevap yumuşakça belirir. */
 .user:last-child,
 .live {
@@ -598,7 +621,9 @@ summary::after {
   padding: 0.5rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
 }
 .field {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.5rem;
   padding: 0.4rem;
@@ -629,6 +654,74 @@ textarea:focus-visible {
 textarea::placeholder {
   color: var(--muted);
   opacity: 1;
+}
+/* Seçilen fotoğraf veya çizim, yazının üstünde durur. */
+.attached {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.6rem;
+  padding-left: 0.6rem;
+  color: var(--accent);
+  font-size: 0.9375rem;
+}
+.attached img {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+.attached .icon-button {
+  margin-left: auto;
+  color: var(--muted);
+}
+.plus {
+  color: var(--accent);
+}
+.plus:hover:enabled {
+  background: rgb(0 240 255 / 0.1);
+}
+.plus:disabled {
+  color: var(--muted);
+}
+.plus svg {
+  transition: rotate var(--quick);
+}
+.plus[aria-expanded='true'] svg {
+  rotate: 45deg;
+}
+.plus-menu {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 1;
+  display: grid;
+  min-width: 13rem;
+  padding: 0.35rem;
+  border: 1px solid var(--trace);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: var(--glow);
+  animation: appear 0.16s ease-out;
+}
+.plus-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: none;
+  text-align: start;
+}
+.plus-menu button:hover,
+.plus-menu button:focus-visible {
+  background: rgb(0 240 255 / 0.1);
+}
+.plus-menu svg {
+  width: 1.4rem;
+  color: var(--accent);
 }
 .send {
   background: var(--accent);
