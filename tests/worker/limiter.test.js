@@ -72,3 +72,36 @@ it('IP saklanmaz, dünün kaydı silinir', async () => {
     expect(state.storage.sql.exec('SELECT day FROM salt').toArray()).toEqual([{ day: '2026-12-28' }]);
   });
 });
+
+it('günde 5 görsel çizilir, sonra sohbet sürer', async () => {
+  for (let i = 0; i < 5; i++) expect(await s.consume('1.2.3.4', DAY1, 'image')).toEqual({ ok: true });
+  expect(await s.consume('1.2.3.4', DAY1, 'image')).toEqual({ ok: false, error: 'image_limit' });
+  expect(await s.consume('5.6.7.8', DAY1, 'image')).toEqual({ ok: true });
+  // 5 görsel 20 mesajın 5'ini kullandı.
+  for (let i = 0; i < 15; i++) expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: true });
+  expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: false, error: 'user_limit' });
+  expect(await s.consume('1.2.3.4', DAY2, 'image')).toEqual({ ok: true });
+});
+
+it('bir görsel sitenin hakkından 4 mesajlık yer tutar', async () => {
+  for (let i = 0; i < 75; i++) expect(await s.consume(`10.0.${i}.1`, DAY1, 'image')).toEqual({ ok: true });
+  expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: false, error: 'site_limit' });
+});
+
+it('sitede 4 mesajlık yer kalmadıysa görsel çizilmez, mesaj gider', async () => {
+  for (let i = 0; i < 297; i++) await s.consume(`10.0.${i >> 4}.1`, DAY1);
+  expect(await s.consume('9.9.9.9', DAY1, 'image')).toEqual({ ok: false, error: 'site_limit' });
+  expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: true });
+});
+
+it('reddedilen istekte görsel hakkı döner, mesaj hakkı dönmez', async () => {
+  for (let i = 0; i < 20; i++) {
+    expect(await s.consume('1.2.3.4', DAY1, 'image')).toEqual({ ok: true });
+    await s.release('1.2.3.4', DAY1, 'picture');
+  }
+  expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: false, error: 'user_limit' });
+  await runInDurableObject(s, (_, state) => {
+    const { count } = state.storage.sql.exec("SELECT count FROM usage WHERE key = 'site'").one();
+    expect(count).toBe(20);
+  });
+});

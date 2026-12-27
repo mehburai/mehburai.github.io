@@ -2,9 +2,18 @@ import { DurableObject } from 'cloudflare:workers';
 
 const USER_LIMIT = 20;
 const SITE_LIMIT = 300;
+const IMAGE_LIMIT = 5;
 const SITE_KEY = 'site';
+// Her işin haktan ne kadar düştüğü. Görsel çizmek yaklaşık 4 mesaj kadar kullanım harcar.
+const COSTS = {
+  chat: { site: 1, user: 1, image: 0 },
+  image: { site: 4, user: 1, image: 1 },
+  // Çizilmeyen görselin geri verilen kısmı; isteği denetlemek bir mesaj sayılır.
+  picture: { site: 3, user: 0, image: 1 },
+};
 
 const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
+const imageKey = (key) => `image:${key}`;
 const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
 // Bir ev IPv6'da çok sayıda adres kullanabilir; ilk 4 grup (/64) tek kişi sayılır.
@@ -31,35 +40,38 @@ export class UsageLimiter extends DurableObject {
     `);
   }
 
-  async consume(ip, now = Date.now()) {
+  async consume(ip, now = Date.now(), kind = 'chat') {
     // Gece yarısı geç gelen dünkü istek bugüne sayılır; gün geriye dönmez.
     const today = this.#salt()?.day ?? '';
     const day = dayOf(now) > today ? dayOf(now) : today;
     const key = await this.#userKey(ip, day);
     // Buradan sonra await yok: aynı anda gelen istekler sınırı aşamaz.
-    if (this.#count(day, SITE_KEY) >= SITE_LIMIT) return { ok: false, error: 'site_limit' };
-    if (this.#count(day, key) >= USER_LIMIT) return { ok: false, error: 'user_limit' };
-    for (const k of [SITE_KEY, key]) {
-      this.sql.exec(
-        'INSERT INTO usage VALUES (?, ?, 1) ON CONFLICT (day, key) DO UPDATE SET count = count + 1',
-        day,
-        k,
-      );
-    }
+    const cost = COSTS[kind];
+    if (this.#count(day, SITE_KEY) + cost.site > SITE_LIMIT) return { ok: false, error: 'site_limit' };
+    if (this.#count(day, key) + cost.user > USER_LIMIT) return { ok: false, error: 'user_limit' };
+    if (this.#count(day, imageKey(key)) + cost.image > IMAGE_LIMIT) return { ok: false, error: 'image_limit' };
+    this.#add(day, key, cost, 1);
     return { ok: true };
   }
 
-  async release(ip, now = Date.now()) {
+  async release(ip, now = Date.now(), kind = 'chat') {
     const day = dayOf(now);
     // Gün değiştiyse o günün kaydı zaten silinmiştir.
     if (this.#salt()?.day !== day) return;
     const key = await this.#userKey(ip, day);
-    this.sql.exec(
-      'UPDATE usage SET count = count - 1 WHERE day = ? AND key IN (?, ?) AND count > 0',
-      day,
-      SITE_KEY,
-      key,
-    );
+    this.#add(day, key, COSTS[kind], -1);
+  }
+
+  #add(day, key, cost, sign) {
+    for (const [k, amount] of [[SITE_KEY, cost.site], [key, cost.user], [imageKey(key), cost.image]]) {
+      if (!amount) continue;
+      this.sql.exec(
+        'INSERT INTO usage VALUES (?1, ?2, MAX(0, ?3)) ON CONFLICT (day, key) DO UPDATE SET count = MAX(0, count + ?3)',
+        day,
+        k,
+        amount * sign,
+      );
+    }
   }
 
   #count(day, key) {

@@ -1,0 +1,33 @@
+import { errorResponse, readJson, TOO_LONG, withLimit } from './chat.js';
+import { checkDrawing, drawPicture, isSuitable } from './model.js';
+import { parseMessages } from './validate.js';
+
+// Görsel çizer: istek denetlenir, resim çizilir, gösterilmeden önce resme de bakılır.
+export async function handleImage(request, env) {
+  const body = await readJson(request);
+  if (body === TOO_LONG) return errorResponse('too_long');
+  // Çizim isteği de bir mesajdır; aynı kurallarla denetlenir.
+  const parsed = parseMessages({ messages: [{ role: 'user', content: body?.prompt }] });
+  if (!parsed.ok) return errorResponse(parsed.error);
+
+  return withLimit(request, env, 'image', async (release) => {
+    const description = await checkDrawing(env, parsed.messages[0].content);
+    if (!description) {
+      await release('picture');
+      return errorResponse('unsafe');
+    }
+
+    let image;
+    try {
+      image = await drawPicture(env, description);
+    } catch (error) {
+      // 3030: çizim modelinin kendi filtresi isteği uygunsuz buldu.
+      if (!/\b3030\b|nsfw|flagged/i.test(error?.message)) throw error;
+      await release('picture');
+      return errorResponse('unsafe');
+    }
+
+    if (!(await isSuitable(env, image))) return errorResponse('unsafe');
+    return Response.json({ image }, { headers: { 'Cache-Control': 'no-store' } });
+  });
+}
