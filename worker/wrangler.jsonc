@@ -1,5 +1,5 @@
 {
-  // Yayın ayarı. Faz 5'te kullanılır; ücretsiz planda kalınır.
+  // Yayın ayarı (pnpm deploy:api). Ücretsiz planda kalınır.
   "name": "mehburai-api",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
