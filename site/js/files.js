@@ -1,7 +1,7 @@
 // Eklenen dosyayı tarayıcının içinde okur. Dosyanın kendisi hiçbir yere gönderilmez;
 // yapay zekaya yalnızca buradan çıkan yazı gider.
 import { describeExe, isExe } from './exe.js';
-import { listZip, readEntry } from './zip.js';
+import { listZip, MAX_OUTPUT, readEntry } from './zip.js';
 
 export const MAX_FILE = 100 * 1024 * 1024;
 // Worker'daki sınır 9000; uzun dosyada yazının başı alınır.
@@ -82,23 +82,10 @@ async function readZip(name, bytes) {
       .filter((entry) => pattern.test(entry.name))
       // slide10, slide2'den sonra gelsin.
       .sort((x, y) => x.name.localeCompare(y.name, 'en', { numeric: true }));
-  const xml = async (entry) => new DOMParser().parseFromString(await readEntry(bytes, entry), 'application/xml');
-
-  const [word] = named(/^word\/document\.xml$/);
-  if (word) return paragraphs(await xml(word), 'p') || 'Bu belgede yazı yok.';
-
-  const sheets = named(/^xl\/worksheets\/sheet\d+\.xml$/);
-  if (sheets.length) {
-    const [strings] = named(/^xl\/sharedStrings\.xml$/);
-    const shared = strings ? all(await xml(strings), 'si').map(textIn) : [];
-    return collect(sheets, async (entry) => table(await xml(entry), shared), 'Sayfa');
-  }
-
-  const slides = named(/^ppt\/slides\/slide\d+\.xml$/);
-  if (slides.length) return collect(slides, async (entry) => paragraphs(await xml(entry), 'p'), 'Slayt');
-
-  const [open] = named(/^content\.xml$/); // LibreOffice belgeleri
-  if (open) return all(await xml(open), 'p').map((p) => p.textContent).join('\n') || 'Bu belgede yazı yok.';
+  const budget = { left: MAX_OUTPUT };
+  const xml = async (entry) => new DOMParser().parseFromString(await readEntry(bytes, entry, budget), 'application/xml');
+  const text = await readDocument(named, xml, budget);
+  if (text !== null) return budget.left > 0 ? text : `(Belge çok büyük, yalnızca başı okundu.)\n${text}`;
 
   const files = entries.filter((entry) => !entry.name.endsWith('/'));
   const lines = files.slice(0, 200).map((entry) => `${entry.name} (${entry.size} bayt)`);
@@ -106,11 +93,46 @@ async function readZip(name, bytes) {
   return report(bytes, [`Tür: ${kind} dosyası`, `İçinde ${files.length} dosya var:`, ...lines]);
 }
 
+// Belgenin yazısını, zip bir belge değilse null döner.
+async function readDocument(named, xml, budget) {
+
+  const [word] = named(/^word\/document\.xml$/);
+  if (word) return paragraphs(await xml(word)) || 'Bu belgede yazı yok.';
+
+  const sheets = named(/^xl\/worksheets\/sheet\d+\.xml$/);
+  if (sheets.length) {
+    const [strings] = named(/^xl\/sharedStrings\.xml$/);
+    const shared = strings ? all(await xml(strings), 'si').map((si) => clip(textIn(si))) : [];
+    return collect(sheets, async (entry) => table(await xml(entry), shared), 'Sayfa', budget);
+  }
+
+  const slides = named(/^ppt\/slides\/slide\d+\.xml$/);
+  if (slides.length) return collect(slides, async (entry) => paragraphs(await xml(entry)), 'Slayt', budget);
+
+  const [open] = named(/^content\.xml$/); // LibreOffice belgeleri
+  if (open) return join(all(await xml(open), 'p'), (p) => p.textContent, '\n').trim() || 'Bu belgede yazı yok.';
+  return null;
+}
+
 // Yeterince yazı birikince gerisi okunmaz.
-async function collect(entries, read, label) {
+async function collect(entries, read, label, budget) {
   let text = '';
   for (const [i, entry] of entries.entries()) {
     text += `${text && '\n'}${label} ${i + 1}\n${await read(entry)}`;
+    if (text.length > MAX_TEXT || budget.left <= 0) break;
+  }
+  return text;
+}
+
+// Sınırı aşan yazının gerisi atılır; 1 fazlası, yazının kesildiğini belli eder.
+const clip = (text) => text.slice(0, MAX_TEXT + 1);
+
+// Parçaları birleştirir; yeterince yazı birikince durur. Baştaki boş parçalar atlanır.
+function join(items, read, separator) {
+  let text = '';
+  for (const item of items) {
+    const part = clip(read(item));
+    if (text || part.trim()) text += (text && separator) + part;
     if (text.length > MAX_TEXT) break;
   }
   return text;
@@ -118,7 +140,7 @@ async function collect(entries, read, label) {
 
 const all = (node, name) => [...node.getElementsByTagNameNS('*', name)];
 const textIn = (node) => all(node, 't').map((t) => t.textContent).join('');
-const paragraphs = (doc, name) => all(doc, name).map(textIn).join('\n').trim();
+const paragraphs = (doc) => join(all(doc, 'p'), textIn, '\n').trim();
 
 function table(doc, shared) {
   const cell = (c) => {
@@ -127,10 +149,15 @@ function table(doc, shared) {
     const value = all(c, 'v')[0]?.textContent ?? '';
     return type === 's' ? (shared[Number(value)] ?? '') : value;
   };
-  return all(doc, 'row')
-    .slice(0, 2000)
-    .map((row) => all(row, 'c').map(cell).join('\t'))
-    .join('\n');
+  const cells = (row) => {
+    let line = '';
+    for (const [i, c] of all(row, 'c').entries()) {
+      line += (i ? '\t' : '') + cell(c);
+      if (line.length > MAX_TEXT) break;
+    }
+    return line;
+  };
+  return join(all(doc, 'row').slice(0, 2000), cells, '\n');
 }
 
 // --- PDF ---

@@ -1,7 +1,8 @@
 // Zip dosyalarını okur. Word, Excel ve PowerPoint belgeleri de aslında birer zip'tir.
 const MAX_ENTRIES = 5000;
-// Küçük görünüp açılınca devleşen dosyalar (zip bombası) sayfayı dondurmasın.
-const MAX_OUTPUT = 20 * 1024 * 1024;
+// Küçük görünüp açılınca devleşen dosyalar (zip bombası) sayfayı dondurmasın:
+// bir zip'in içinden toplam en çok bu kadar bayt açılır.
+export const MAX_OUTPUT = 20 * 1024 * 1024;
 
 // Zip'in içindekileri { name, size, ... } listesi olarak döner; zip bozuksa hata verir.
 export function listZip(bytes) {
@@ -30,12 +31,17 @@ export function listZip(bytes) {
   return entries;
 }
 
-// Zip'in içindeki bir dosyanın yazısını açar.
-export async function readEntry(bytes, { offset, method, packed }) {
+// Zip'in içindeki bir dosyanın yazısını açar. budget.left: bu zip için kalan bayt hakkı;
+// açıldıkça azalır, bitince yazının gerisi okunmaz.
+export async function readEntry(bytes, { offset, method, packed }, budget) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const start = offset + 30 + view.getUint16(offset + 26, true) + view.getUint16(offset + 28, true);
   const data = bytes.subarray(start, start + packed);
-  if (method === 0) return new TextDecoder().decode(data);
+  if (method === 0) {
+    const part = data.subarray(0, Math.max(0, budget.left));
+    budget.left -= data.length;
+    return new TextDecoder().decode(part);
+  }
   if (method !== 8) throw new Error('bilinmeyen sıkıştırma');
 
   const unpacker = new DecompressionStream('deflate-raw');
@@ -46,13 +52,12 @@ export async function readEntry(bytes, { offset, method, packed }) {
   const decoder = new TextDecoder();
   const reader = unpacker.readable.getReader();
   let text = '';
-  let size = 0;
   while (true) {
     const { done, value } = await reader.read();
     if (done) return text + decoder.decode();
-    size += value.length;
+    budget.left -= value.length;
     text += decoder.decode(value, { stream: true });
-    if (size > MAX_OUTPUT) {
+    if (budget.left <= 0) {
       reader.cancel().catch(() => {});
       return text;
     }
