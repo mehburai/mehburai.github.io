@@ -618,6 +618,7 @@ test.describe('artı düğmesi', () => {
     await expect(audio).toBeVisible({ timeout: 20_000 });
     expect(prompts).toEqual(['Neşeli tilki']);
     await expect(chat(page).getByText('Tilki Şarkısı')).toBeVisible();
+    await expect(chat(page).getByRole('link', { name: 'Sesin kaynağı' })).toBeVisible();
     // 2 ölçü giriş + 32 ölçü şarkı + 1 ölçü kapanış, ölçüsü 1,6 sn; sonunda 2 sn yankı.
     await expect.poll(() => audio.evaluate((node) => Math.round(node.duration))).toBe(58);
 
@@ -667,6 +668,17 @@ test.describe('artı düğmesi', () => {
     await ask(page, 'tilki');
     await expect(chat(page).getByText('Bu tarayıcı şarkıyı çalamadı.')).toBeVisible();
     await expect(chat(page).getByText('birinci 1')).toBeVisible();
+  });
+
+  test('ses bankası inmezse çalgılar yine çalar ve bu yazılır', async ({ page }) => {
+    await page.route('**/voice/voice.bin', (route) => route.abort());
+    await mockSong(page);
+    await page.goto('/');
+    await choose(page, 'Şarkı yap');
+    await ask(page, 'tilki');
+    await expect(chat(page).locator('audio')).toBeVisible({ timeout: 20_000 });
+    await expect(chat(page).getByText('Ses indirilemedi, yalnızca çalgılar çalıyor.')).toBeVisible();
+    await expect(chat(page).getByRole('link', { name: 'Sesin kaynağı' })).toBeHidden();
   });
 
   const VIDEO_API = 'http://localhost:8787/api/video';

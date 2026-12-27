@@ -62,6 +62,37 @@ it('her tarz, ton ve çalgı çalınabilir notalar verir', () => {
   }
 });
 
+it('sözler melodiyle aynı anda, insan sesinin çıkabildiği yerden söylenir', () => {
+  const { vocals, lines } = arrange(make({ verse1: ['la la', 'Bir tilki', 'a', '…'] }));
+  // Sözsüz dize söylenmez: 16 dizeden 15'i kalır.
+  expect(vocals).toHaveLength(15);
+  const [first, second, third] = vocals.map((line) => line.syllables);
+  expect(first.map(({ onset, vowel, notes }) => [onset + vowel, notes[0].at])).toEqual([['la', 4], ['la', 6]]);
+  // Üç hece iki notaya sığar: uzun nota bölünür. Tek hece iki notayı birden söyler.
+  expect(second.map(({ notes }) => notes[0].at - lines[1].at)).toEqual([0, 1, 2]);
+  expect(third.map(({ notes }) => notes.length)).toEqual([2]);
+  for (const { midi } of vocals.flatMap((line) => line.syllables).flatMap((s) => s.notes)) {
+    expect(midi).toBeGreaterThan(44);
+    expect(midi).toBeLessThan(70);
+  }
+  expect(vocals.map((line) => line.harmony)).toEqual([...Array(11).fill(false), ...Array(4).fill(true)]);
+});
+
+it('çok tiz kalan dize bir oktav aşağıdan söylenir', () => {
+  // "8-…-2" yukarı sayılır; üstüne gelen 5 ve 7 iyice tizleşir.
+  const melody = ['8-------2-------', '3---5---7---7---', '1-------1-------', '1-------1-------'];
+  const { vocals } = arrange(make({ key: 6, chorusMelody: melody }));
+  const top = Math.max(...vocals.flatMap((line) => line.syllables).flatMap((s) => s.notes).map((n) => n.midi));
+  expect(top).toBeLessThanOrEqual(70);
+});
+
+it('başka dilde okunuş söylenir, ekranda asıl söz kalır', () => {
+  const spoken = { verse1: four('şayn'), chorus: four('layt'), verse2: four('mun') };
+  const { vocals, lines } = arrange(make({ spoken }));
+  expect(vocals[0].syllables[0]).toMatchObject({ onset: 'ş', vowel: 'a', coda: 'yn' });
+  expect(lines[0].text).toBe('a1');
+});
+
 it('yazı hali başlık ve üç bölümdür', () => {
   expect(songText(make()).split('\n\n')).toEqual(['Ad', 'a1\na2\na3\na4', 'n1\nn2\nn3\nn4', 'b1\nb2\nb3\nb4']);
 });

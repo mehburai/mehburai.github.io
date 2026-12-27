@@ -349,7 +349,7 @@ function imageElement(id, className, alt) {
 // Çalar ve sözler. Ses birkaç saniyede hazırlanır; çalarken söylenen satır parlar.
 function songElement(song) {
   const figure = element('div', 'song');
-  const status = element('p', 'muted', t('Çalgılar hazırlanıyor…'));
+  const status = element('p', 'muted', t('Şarkı hazırlanıyor…'));
   const lyrics = element('div', 'lyrics');
   const { lines } = arrange(song);
   const rows = lines.map(({ text, part }, i) => {
@@ -361,7 +361,7 @@ function songElement(song) {
   figure.append(element('p', 'song-title', song.title), status, lyrics);
 
   songUrl(song).then(
-    (url) => {
+    ({ url, sung }) => {
       const audio = element('audio');
       audio.controls = true;
       audio.src = url;
@@ -376,7 +376,15 @@ function songElement(song) {
       save.href = url;
       save.download = 'mehburai.wav';
       status.replaceWith(audio);
+      if (!sung) audio.after(element('p', 'muted', t('Ses indirilemedi, yalnızca çalgılar çalıyor.')));
       figure.append(save);
+      if (sung) {
+        // Ses kayıtlarının lisansı, kaynağın yazılmasını ister.
+        const source = element('a', 'link', t('Sesin kaynağı'));
+        source.href = 'voice/kaynak.txt';
+        source.target = '_blank';
+        figure.append(source);
+      }
     },
     () => (status.textContent = t('Bu tarayıcı şarkıyı çalamadı. Sözleri aşağıda.')),
   );
