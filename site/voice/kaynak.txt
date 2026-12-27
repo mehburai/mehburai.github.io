@@ -1,0 +1,23 @@
+Şarkıları söyleyen sesin kaynağı
+
+voice.bin, DFKI'nin (Alman Yapay Zeka Araştırma Merkezi) "DFKI OT Data" kayıtlarından çıkarıldı:
+https://github.com/marytts/dfki-ot-data
+
+Lisans: Creative Commons Atıf-GayriTicari-AynıLisanslaPaylaş 4.0 (CC BY-NC-SA 4.0)
+https://creativecommons.org/licenses/by-nc-sa/4.0/deed.tr
+
+Değişiklik: Kayıtlar harf geçişlerine bölündü ve ses özelliklerine çevrildi. voice.bin ile onunla
+söylenen şarkılar da aynı lisanstadır: kaynağı yazarak paylaşabilirsin, para kazanmak için kullanamazsın.
+
+---
+
+Voice credits
+
+voice.bin was derived from the "DFKI OT Data" recordings by DFKI (German Research Center for Artificial
+Intelligence): https://github.com/marytts/dfki-ot-data
+
+License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0)
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Changes: the recordings were cut into letter transitions and converted to acoustic features. voice.bin and
+the songs sung with it are under the same license: share them with credit, but not commercially.

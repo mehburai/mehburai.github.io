@@ -66,3 +66,4 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - ✅ Şarkı yapma: söz ve melodi yapay zekadan, çalgılar tarayıcıdan (`feature/songs`)
 - ✅ Daha yüksek günlük mesaj hakkı (`feature/higher-limits`)
 - ✅ Video: dört ayaklı hayvan gerçekten yürür (`feature/walking-video`)
+- ✅ Şarkının sözlerini söyleyen ses (`feature/singing-voice`)

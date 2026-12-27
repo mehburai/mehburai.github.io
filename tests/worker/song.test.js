@@ -4,6 +4,7 @@ import { handleSong, parseSong } from '../../worker/src/song.js';
 
 const ORIGIN = 'http://localhost:5500';
 const TEXT = `TITLE: Turuncu Kuyruk
+LANGUAGE: Turkish
 TEMPO: 120
 KEY: A minor
 STYLE: dance
@@ -43,6 +44,7 @@ describe('parseSong', () => {
   it('modelin yazısını şarkıya çevirir', () => {
     expect(parseSong(TEXT, first)).toEqual({
       title: 'Turuncu Kuyruk',
+      language: 'Turkish',
       tempo: 120,
       key: 9,
       minor: true,
@@ -149,6 +151,32 @@ describe('handleSong', () => {
     const [writing, review] = env.AI.run.mock.calls.map(([, input]) => input.messages);
     expect(writing.at(-1)).toEqual({ role: 'user', content: 'neşeli tilki' });
     expect(review.at(-1).content.split('\n')).toEqual([song.title, ...song.verse1, ...song.chorus, ...song.verse2]);
+  });
+
+  it('Türkçe sözler için okunuş istenmez, dil bilgisi siteye gitmez', async () => {
+    const [, { song }] = await write();
+    expect(env.AI.run).toHaveBeenCalledTimes(2);
+    expect(song).not.toHaveProperty('spoken');
+    expect(song).not.toHaveProperty('language');
+  });
+
+  it('başka dildeki sözlerin okunuşu da gelir', async () => {
+    const spoken = Array.from({ length: 12 }, (_, i) => `tri ${i}`);
+    // Çift ünlü teke iner: "trii" iki hece okunurdu.
+    replies = [say(TEXT.replace('LANGUAGE: Turkish', 'LANGUAGE: English')), say('YES'), say(spoken.join('\n').replaceAll('tri', 'trii'))];
+    const [, { song }] = await write();
+    expect(song.spoken).toEqual({ verse1: spoken.slice(0, 4), chorus: spoken.slice(4, 8), verse2: spoken.slice(8) });
+    expect(song.verse1[0]).toBe('Yeşil ormanda bir tilki');
+  });
+
+  it.each([
+    ['eksik satır', () => say('tek satır')],
+    ['hata', () => new Error('x')],
+  ])('okunuş alınamazsa şarkı yine gelir: %s', async (_, make) => {
+    replies = [say(TEXT.replace('LANGUAGE: Turkish', 'LANGUAGE: English')), say('YES'), make()];
+    const [status, { song }] = await write();
+    expect(status).toBe(200);
+    expect(song).not.toHaveProperty('spoken');
   });
 
   it.each(['NO', 'no.', '**NO**'])('uygunsuz istek yazılmaz: %j', async (text) => {

@@ -1,6 +1,7 @@
 // Şarkıyı çalınabilir hale getirir. Sözler ve notalar API'den gelir; davul, bas ve öteki
-// çalgıların sesini tarayıcı kendisi üretir (Web Audio), hazır ses dosyası kullanılmaz.
-const RATE = 32000;
+// çalgıların sesini tarayıcı kendisi üretir (Web Audio), sözleri voice.js söyler.
+import { fitNotes, RATE, readVoice, sing as singLine, syllables } from './voice.js';
+
 const STEPS = 8; // Bir ölçüde 8 adım (sekizlik nota) var.
 const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
 
@@ -12,6 +13,11 @@ const STYLES = {
   calm: { kick: '', snare: '', hat: '', bass: 'x.......', chords: 'xxxxxxxx', chordVoice: 'keys', arpeggio: true, pad: true },
   retro: { kick: 'x...x...', snare: '..x...x.', hat: 'x.x.x.x.', bass: 'x.xxx.x.', chords: 'xxxxxxxx', chordVoice: 'chip', arpeggio: true },
 };
+
+const VOICE_MIDDLE = 57; // Sesin söylediği notaların ortası (MIDI) ve en tizi.
+const VOICE_TOP = 70;
+const VOICE_OVER_BAND = 1.9; // Ses, çalgıların toplamından ne kadar güçlü.
+const LEAD_LEVEL = 0.4; // Sözü söyleyen ses önde, melodiyi çalan çalgı arkadadır.
 
 const mod = (a, b) => ((a % b) + b) % b;
 
@@ -36,6 +42,7 @@ export function arrange(song) {
   const style = STYLES[song.style];
   const notes = [];
   const lines = [];
+  const vocals = [];
   const play = (voice, midi, at, length, gain) => notes.push({ voice, midi, at, length, gain });
   let now = 0;
 
@@ -59,9 +66,12 @@ export function arrange(song) {
     if (pad && style.pad) for (const tone of tones) play('pad', tone, at, bar, loud);
   };
 
-  const sing = (melody, chords, harmony) => {
+  // Melodiyi sözlere paylaştırır; çalgı da aynı notaları arkadan, daha kısık çalar.
+  const sing = (words, melody, chords, harmony) => {
     let previous = 5;
     melody.forEach((tune, i) => {
+      const start = now + i * 2 * bar;
+      const sung = [];
       for (let k = 0; k < tune.length; k++) {
         if (tune[k] < '1') continue;
         let length = 1;
@@ -72,31 +82,39 @@ export function arrange(song) {
         if (previous - degree >= 5) degree += 7;
         previous = degree;
         if (k % STEPS === 0) degree = fitChord(degree, chord);
-        const at = now + (i * 2 * STEPS + k) * step;
-        const gain = k % 4 === 0 ? 1 : 0.85;
-        play(song.lead, pitchOf(song, degree, 72), at, length * step * 0.95, gain);
-        if (harmony) play(song.lead, pitchOf(song, degree - 2, 72), at, length * step * 0.95, gain * 0.4);
+        const gain = (k % 4 === 0 ? 1 : 0.85) * LEAD_LEVEL;
+        const midi = pitchOf(song, degree, 72);
+        play(song.lead, midi, start + k * step, length * step * 0.95, gain);
+        if (harmony) play(song.lead, pitchOf(song, degree - 2, 72), start + k * step, length * step * 0.95, gain * 0.4);
+        sung.push({ midi, low: pitchOf(song, degree - 2, 72), at: k, length });
       }
+      const parts = syllables(words[i]);
+      const line = fitNotes(sung, parts.length).map((notes, n) => ({
+        ...parts[n],
+        notes: notes.map(({ midi, low, at, length }) => ({ midi, low, at: start + at * step, length: length * step })),
+      }));
+      if (line.length) vocals.push({ harmony, syllables: line });
     });
   };
 
-  const section = (part, words, melody, chords, { harmony = false } = {}) => {
+  const section = (part, name, melody, chords, { harmony = false } = {}) => {
     const chorus = part === 'chorus';
     if (chorus && style.kick) play('crash', 0, now, 0, 1);
     for (let i = 0; i < 8; i++) {
       accompany(chords[i % chords.length], now + i * bar, { loud: chorus ? 1 : 0.8, pad: chorus || style.arpeggio, fill: i === 7 });
     }
-    sing(melody, chords, harmony);
-    words.forEach((text, i) => lines.push({ text, part, at: now + i * 2 * bar, end: now + (i + 1) * 2 * bar }));
+    // Başka dildeki sözlerin okunuşu ayrıca gelir (spoken); ekranda hep asıl sözler durur.
+    sing((song.spoken ?? song)[name], melody, chords, harmony);
+    song[name].forEach((text, i) => lines.push({ text, part, at: now + i * 2 * bar, end: now + (i + 1) * 2 * bar }));
     now += 8 * bar;
   };
 
   for (let i = 0; i < 2; i++) accompany(song.verseChords[i], now + i * bar, { loud: 0.7, fill: i === 1 });
   now += 2 * bar;
-  section('verse', song.verse1, song.verseMelody, song.verseChords);
-  section('chorus', song.chorus, song.chorusMelody, song.chorusChords);
-  section('verse', song.verse2, song.verseMelody, song.verseChords);
-  section('chorus', song.chorus, song.chorusMelody, song.chorusChords, { harmony: true });
+  section('verse', 'verse1', song.verseMelody, song.verseChords);
+  section('chorus', 'chorus', song.chorusMelody, song.chorusChords);
+  section('verse', 'verse2', song.verseMelody, song.verseChords);
+  section('chorus', 'chorus', song.chorusMelody, song.chorusChords, { harmony: true });
   // Kapanış: ana akor uzar.
   if (style.kick) for (const drum of ['kick', 'crash']) play(drum, 0, now, 0, 1);
   play('bass', pitchOf(song, 1, 36), now, bar, 1);
@@ -104,7 +122,20 @@ export function arrange(song) {
   play(song.lead, pitchOf(song, 8, 72), now, bar, 0.9);
   now += bar;
 
-  return { notes, lines, duration: now + 2 };
+  // Ses, çalgıdan bir ya da iki oktav pesten söyler: bir insanın rahat çıkabildiği yer.
+  const notesOf = (line) => line.syllables.flatMap((syllable) => syllable.notes);
+  const sung = vocals.flatMap(notesOf);
+  const middle = sung.reduce((sum, note) => sum + note.midi, 0) / sung.length;
+  const drop = 12 * Math.round((VOICE_MIDDLE - middle) / 12);
+  for (const line of vocals) {
+    const tooHigh = Math.max(...notesOf(line).map((note) => note.midi)) + drop > VOICE_TOP;
+    for (const note of notesOf(line)) {
+      note.midi += drop - (tooHigh ? 12 : 0);
+      note.low += drop - (tooHigh ? 12 : 0);
+    }
+  }
+
+  return { notes, lines, vocals, duration: now + 2 };
 }
 
 // Sohbette duran yazı hali; sonraki sorularda yapay zeka sözleri bilir.
@@ -137,25 +168,86 @@ const DRUMS = {
 
 // Şarkıyı hesaplar ve WAV dosyası olarak döner. Tarayıcı, sırası gelmemiş notalarla da uğraştığı
 // için bütün şarkı tek seferde çok yavaş hesaplanır; kısa parçalar hesaplanıp üst üste eklenir.
-export async function renderSong(song) {
-  const { notes, duration } = arrange(song);
+export async function renderSong(song, voice) {
+  const { notes, vocals, duration } = arrange(song);
+  const length = Math.ceil(duration * RATE);
+  // Çalgıları tarayıcı başka bir çekirdekte hesaplar; söz o sırada söylenir.
+  const singing = voice && renderVocals(voice, vocals, length);
+  singing?.catch(() => {}); // Hata aşağıda, beklenirken yakalanır.
   const pieceLength = (60 / song.tempo) * 8; // 2 ölçü
   const pieces = Array.from({ length: Math.ceil(duration / pieceLength) }, (_, i) =>
     notes.filter(({ at }) => Math.floor(at / pieceLength + 1e-6) === i),
   );
-  const mix = new AudioBuffer({ numberOfChannels: 2, length: Math.ceil(duration * RATE), sampleRate: RATE });
+  const mix = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: RATE });
   const parts = 4;
   for (let i = 0; i < pieces.length; i += parts) {
     const rendered = await Promise.all(pieces.slice(i, i + parts).map((piece, k) => renderPiece(piece, (i + k) * pieceLength)));
     rendered.forEach((buffer, k) => buffer && addTo(mix, buffer, Math.round((i + k) * pieceLength * RATE)));
   }
 
-  // Son adım bütün şarkıya birden uygulanır: yüksek yerler bastırılır, sesler birbirine kaynaşır.
   const ctx = new OfflineAudioContext(2, mix.length, RATE);
-  const source = new AudioBufferSourceNode(ctx, { buffer: mix });
-  source.connect(new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 4, attack: 0.004, release: 0.18 })).connect(ctx.destination);
-  source.start();
+  // Son adım bütün şarkıya birden uygulanır: yüksek yerler bastırılır, sesler birbirine kaynaşır.
+  const master = new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 4, attack: 0.004, release: 0.18 });
+  master.connect(ctx.destination);
+  const band = new AudioBufferSourceNode(ctx, { buffer: mix });
+  band.connect(master);
+  band.start();
+  if (voice) {
+    const singer = await singing;
+    const source = new AudioBufferSourceNode(ctx, { buffer: singer });
+    const level = new GainNode(ctx, { gain: (VOICE_OVER_BAND * loudness(mix.getChannelData(0))) / loudness(singer.getChannelData(0)) });
+    const echo = new ConvolverNode(ctx, { buffer: noiseBuffer(ctx, 1.4, (t) => Math.exp(-t * 4.5)) });
+    source
+      .connect(new BiquadFilterNode(ctx, { type: 'highpass', frequency: 90 }))
+      .connect(new BiquadFilterNode(ctx, { type: 'peaking', frequency: 3000, Q: 0.8, gain: 3 }))
+      .connect(new DynamicsCompressorNode(ctx, { threshold: -24, ratio: 3, attack: 0.005, release: 0.12 }))
+      .connect(level)
+      .connect(master);
+    level.connect(new GainNode(ctx, { gain: 0.12 })).connect(echo).connect(master);
+    source.start();
+  }
   return toWav(await ctx.startRendering());
+}
+
+// Sözleri söyler; son nakaratta alttan ikinci bir ses eşlik eder.
+async function renderVocals(voice, vocals, length) {
+  const buffer = new AudioBuffer({ numberOfChannels: 1, length, sampleRate: RATE });
+  const out = buffer.getChannelData(0);
+  const ready = new Map(); // Nakarat ikinci kez hesaplanmaz.
+  const add = async (line, pitch, gain) => {
+    const from = line[0].notes[0].at;
+    const moved = line.map((part) => ({
+      ...part,
+      notes: part.notes.map((note) => ({ midi: note[pitch], at: Number((note.at - from).toFixed(4)), length: Number(note.length.toFixed(4)) })),
+    }));
+    const key = JSON.stringify(moved);
+    if (!ready.has(key)) {
+      const parts = [];
+      for await (const part of singLine(voice, moved)) parts.push(part);
+      ready.set(key, parts);
+    }
+    for (const { start, samples } of ready.get(key)) {
+      const offset = Math.round((from + start) * RATE);
+      for (let i = Math.max(0, -offset); i < samples.length && offset + i < out.length; i++) out[offset + i] += gain * samples[i];
+    }
+  };
+  for (const { harmony, syllables: line } of vocals) {
+    await add(line, 'midi', 1);
+    if (harmony) await add(line, 'low', 0.35);
+  }
+  return buffer;
+}
+
+// Sesin duyulan yerlerdeki ortalama gücü.
+function loudness(data) {
+  let sum = 0;
+  let count = 1;
+  for (const value of data) {
+    if (Math.abs(value) < 1e-3) continue;
+    sum += value * value;
+    count += 1;
+  }
+  return Math.sqrt(sum / count) || 1;
 }
 
 function addTo(mix, buffer, offset) {
@@ -287,19 +379,36 @@ export function toWav(buffer) {
 const urls = new Map();
 let queue = Promise.resolve();
 
+// Ses bankası ilk şarkıda bir kez iner; inemezse sonraki şarkıda yeniden denenir.
+let voiceFile;
+function loadVoice() {
+  voiceFile ??= fetch('voice/voice.bin').then(async (response) => {
+    if (!response.ok) throw new Error('voice');
+    return readVoice(await response.arrayBuffer());
+  });
+  return voiceFile.catch(() => {
+    voiceFile = undefined;
+    return null;
+  });
+}
+
+// { url, sung } döner; sung: sözler söylendi mi (ses bankası inemezse yalnızca çalgılar çalar).
 export function songUrl(song) {
   if (!urls.has(song.id)) {
     // Birden çok şarkı varsa sırayla hazırlanır, telefonun belleği dolmasın.
-    const url = queue.then(() => renderSong(song)).then((blob) => URL.createObjectURL(blob));
-    urls.set(song.id, url);
-    queue = url.catch(() => urls.delete(song.id));
+    const made = queue.then(async () => {
+      const voice = await loadVoice();
+      return { url: URL.createObjectURL(await renderSong(song, voice)), sung: Boolean(voice) };
+    });
+    urls.set(song.id, made);
+    queue = made.catch(() => urls.delete(song.id));
   }
   return urls.get(song.id);
 }
 
 export function forgetSongs(ids = [...urls.keys()]) {
   for (const id of ids) {
-    urls.get(id)?.then(URL.revokeObjectURL, () => {});
+    urls.get(id)?.then(({ url }) => URL.revokeObjectURL(url), () => {});
     urls.delete(id);
   }
 }
