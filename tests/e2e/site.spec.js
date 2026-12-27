@@ -668,6 +668,17 @@ test.describe('indirme ve sayfa', () => {
     expect(await overflow()).toBeLessThanOrEqual(0);
   });
 
+  test('en dar telefonda iki dilde de sayfa yana kaymaz', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'yalnızca telefon');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/');
+    const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+    expect(await width()).toBe(320);
+    await page.getByRole('button', { name: 'EN: Switch to English' }).click();
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Download' })).toBeVisible();
+    expect(await width()).toBe(320);
+  });
+
   test('telefonda menü açılır, Esc ile kapanır', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'yalnızca telefon');
     await page.goto('/');
@@ -678,6 +689,45 @@ test.describe('indirme ve sayfa', () => {
     await page.keyboard.press('Escape');
     await expect(sidebar(page)).toBeHidden();
     await expect(menu).toBeFocused();
+  });
+
+  test('İngilizceye geçince her yazı değişir, seçim hatırlanır, geri dönülür', async ({ page }) => {
+    const turkish = async () => {
+      const text = await page.evaluate(() => {
+        const labels = [...document.querySelectorAll('[aria-label], [placeholder], [alt]')].flatMap((node) =>
+          ['aria-label', 'placeholder', 'alt'].map((name) => node.getAttribute(name) ?? ''),
+        );
+        return [document.body.textContent, ...labels].join('\n');
+      });
+      return text.replace('TR: Türkçeye geç', '').match(/.*[çğıöşüÇĞİÖŞÜ].*/g);
+    };
+    const requests = await mockApi(page, fail('user_limit', 429), full('A star collapses.'));
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+    await ask(page, 'hi');
+    await expect(chat(page).getByText('Bugünlük 20 mesajın bitti.')).toBeVisible();
+    await page.getByRole('button', { name: 'EN: Switch to English' }).click();
+    await expect(chat(page).getByText('You’ve used your 20 messages for today.')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    expect(await turkish()).toBeNull();
+
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Hi, I’m MehburAI. What are you curious about today?' })).toBeVisible();
+    expect(await turkish()).toBeNull();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'How do black holes form?' }).click();
+    await expect(chat(page).getByText('A star collapses.')).toBeVisible();
+    expect(requests[1][0].content).toBe('How do black holes form?');
+    expect(await turkish()).toBeNull();
+
+    await page.goto('/404.html');
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+    await expect(page).toHaveTitle('Page not found | MehburAI');
+    await page.getByRole('link', { name: 'Back to chat' }).click();
+    await page.getByRole('button', { name: 'TR: Türkçeye geç' }).click();
+    await expect(page.getByRole('heading', { name: /Merhaba, ben MehburAI/ })).toBeVisible();
+    await expect(input(page)).toHaveAttribute('placeholder', 'Bir şey sor');
   });
 
   test('404 sayfası ana sayfaya götürür', async ({ page }) => {

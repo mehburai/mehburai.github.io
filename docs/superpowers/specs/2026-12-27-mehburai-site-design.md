@@ -154,6 +154,11 @@ bir daha sorulur. Gerçek kişiler çizilmez.
 
 Görseller ve dosya yazıları sunucuda saklanmaz; ziyaretçinin tarayıcısında (IndexedDB) durur, sohbet silinince silinir.
 
+## Dil (v1.1.0)
+
+Site Türkçe açılır. Üstteki `EN` / `TR` düğmesi dili değiştirir, seçim tarayıcıda hatırlanır. Yapay zeka hangi dilde
+yazılırsa o dilde cevap verir. Windows uygulaması yalnızca Türkçe olduğu için İngilizce sayfada bu açıkça yazar.
+
 ## Hata durumları
 
 | Durum | Ziyaretçinin gördüğü |
