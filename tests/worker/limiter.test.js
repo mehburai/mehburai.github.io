@@ -48,6 +48,12 @@ it('dünden kalan release bugünün sayacına dokunmaz', async () => {
   expect(await s.consume('1.2.3.4', DAY2)).toEqual({ ok: false, error: 'user_limit' });
 });
 
+it('gece yarısı geç gelen dünkü istek bugünün sayacını sıfırlamaz', async () => {
+  for (let i = 0; i < 20; i++) await s.consume('1.2.3.4', DAY2);
+  expect(await s.consume('5.6.7.8', DAY1)).toEqual({ ok: true });
+  expect(await s.consume('1.2.3.4', DAY2)).toEqual({ ok: false, error: 'user_limit' });
+});
+
 it('aynı IPv6 /64 ağı tek kişidir', () => {
   expect(clientKey('1.2.3.4')).toBe('1.2.3.4');
   expect(clientKey('2001:db8:1:2:aaaa::1')).toBe(clientKey('2001:db8:1:2:bbbb::9'));

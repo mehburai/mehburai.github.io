@@ -32,7 +32,9 @@ export class UsageLimiter extends DurableObject {
   }
 
   async consume(ip, now = Date.now()) {
-    const day = dayOf(now);
+    // Gece yarısı geç gelen dünkü istek bugüne sayılır; gün geriye dönmez.
+    const today = this.#salt()?.day ?? '';
+    const day = dayOf(now) > today ? dayOf(now) : today;
     const key = await this.#userKey(ip, day);
     // Buradan sonra await yok: aynı anda gelen istekler sınırı aşamaz.
     if (this.#count(day, SITE_KEY) >= SITE_LIMIT) return { ok: false, error: 'site_limit' };
