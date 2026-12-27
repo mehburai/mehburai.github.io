@@ -16,6 +16,9 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Açılınca devleşen belgeler (zip bombası) sayfayı dondurmaz; dosyanın içine gizlenen talimatlar kullanıcı mesajı gibi görünemez.
 - Sitenin bağlantısı paylaşılınca başlık ve görsel çıkar.
 
+### Değişti
+- Günlük mesaj hakkı kişi başı 20'den 60'a, bütün site için 300'den 600'e çıktı.
+
 ## [1.0.0] - 2026-12-27
 
 ### Eklendi

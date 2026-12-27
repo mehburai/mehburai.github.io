@@ -10,7 +10,7 @@ import { createStore } from './storage.js';
 const COUNTER_FROM = MAX_MESSAGE - 200;
 // Tekrar denemenin işe yaramayacağı durumlar.
 const FINAL = {
-  user_limit: 'Bugünlük 20 mesajın bitti. Yarın gel ya da uygulamayı indir.',
+  user_limit: 'Bugünlük 60 mesajın bitti. Yarın gel ya da uygulamayı indir.',
   site_limit: 'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.',
   image_limit: 'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.',
   unsafe: 'Bunu çizemem. Başka bir şey dene.',

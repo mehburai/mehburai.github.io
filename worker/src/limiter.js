@@ -1,17 +1,18 @@
 import { DurableObject } from 'cloudflare:workers';
 
-const USER_LIMIT = 20;
-const SITE_LIMIT = 300;
+const USER_LIMIT = 60;
+// Cloudflare'in günlük ücretsiz hakkı 10.000 neuron. Bir pay 16 neuron sayılır; sıradan mesaj 2-11 harcar.
+const SITE_LIMIT = 600;
 const IMAGE_LIMIT = 5;
 const SITE_KEY = 'site';
-// Her işin haktan ne kadar düştüğü. Görsel çizmek yaklaşık 4 mesaj kadar kullanım harcar.
+// Her işin haktan ne kadar düştüğü. Görsel çizmek yaklaşık 110 neuron harcar.
 const COSTS = {
   chat: { site: 1, user: 1, image: 0 },
   file: { site: 2, user: 1, image: 0 },
   song: { site: 2, user: 1, image: 0 },
-  image: { site: 4, user: 1, image: 1 },
+  image: { site: 7, user: 1, image: 1 },
   // Çizilmeyen görselin geri verilen kısmı; isteği denetlemek bir mesaj sayılır.
-  picture: { site: 3, user: 0, image: 1 },
+  picture: { site: 6, user: 0, image: 1 },
 };
 
 const dayOf = (now) => new Date(now).toISOString().slice(0, 10);

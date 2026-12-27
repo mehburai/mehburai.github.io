@@ -233,7 +233,7 @@ test.describe('sohbet', () => {
 
 test.describe('hatalar', () => {
   for (const [code, text] of [
-    ['user_limit', 'Bugünlük 20 mesajın bitti. Yarın gel ya da uygulamayı indir.'],
+    ['user_limit', 'Bugünlük 60 mesajın bitti. Yarın gel ya da uygulamayı indir.'],
     ['site_limit', 'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.'],
   ]) {
     test(`${code}: hakkın bittiği yazar`, async ({ page }) => {
@@ -789,9 +789,9 @@ test.describe('indirme ve sayfa', () => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
     await ask(page, 'hi');
-    await expect(chat(page).getByText('Bugünlük 20 mesajın bitti.')).toBeVisible();
+    await expect(chat(page).getByText('Bugünlük 60 mesajın bitti.')).toBeVisible();
     await page.getByRole('button', { name: 'EN: Switch to English' }).click();
-    await expect(chat(page).getByText('You’ve used your 20 messages for today.')).toBeVisible();
+    await expect(chat(page).getByText('You’ve used your 60 messages for today.')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     expect(await turkish()).toBeNull();
 
