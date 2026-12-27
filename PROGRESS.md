@@ -1,6 +1,6 @@
 ### [2026-12-27 - Mehbur07]
-- **Yapılanlar & Kararlar:** Faz 0 ve Faz 1 bitti. Servisler karşılaştırıldı, Cloudflare Workers AI'da (Gemma 4 26B) kalındı. Sohbet API'si `worker/` klasöründe: mesaj denetimi, günlük sayaç (kişi 20, site 300) ve parça parça gelen sahte cevap. Hesap gerekmeden `pnpm dev:api` ile çalışır. Hiçbir şey Cloudflare'e yüklenmedi. Test eklentisinin adı değiştiği için `@cloudflare/vitest-plugin` kullanıldı.
-- **Son Commit:** 3752870 feat: add chat API with streaming
-- **Aktif Branch:** feature/chat-api (PR ile main'e girecek)
-- **Sıradaki İlk İş (Next Action):** Proje sahibi "başla" derse Faz 2 (Görev 4-5): sohbet geçmişi, cevap okuma ve biçimlendirme.
-- **Bilinen Sorunlar / Dikkat Edilmesi Gerekenler:** `site/` klasörü henüz yok; `pnpm dev:site` ve `pnpm test:e2e` Faz 3'te kullanılabilecek. API 64 KB'tan büyük isteği reddeder; Faz 2'de site, geçmişi göndermeden önce son 6.000 karaktere kısaltmalı, yoksa çok uzun sohbetler takılabilir. Gerçek model henüz denenmedi (Faz 5); o fazda girişi Cloudflare hesabının sahibi yapar.
+- **Yapılanlar & Kararlar:** Faz 0, 1 ve 2 bitti. Faz 2'de `site/js/` klasörüne sohbet geçmişi (`storage.js`), cevap okuyucu (`api.js`), güvenli biçimlendirme (`markdown.js`) ve ayarlar (`config.js`) eklendi. Geçmiş, iki sekme açıkken veya tarayıcı kaydı kapalı ya da doluyken de çalışır. Okuyucu, Faz 1'in yerel API'siyle birlikte denendi.
+- **Son Commit:** 9f6e052 feat: add streaming client and safe markdown
+- **Aktif Branch:** feature/chat-client (PR ile main'e girecek)
+- **Sıradaki İlk İş (Next Action):** Proje sahibi "başla" derse Faz 3 (Görev 6): sohbet sayfası. Ekran görüntüleri proje sahibine gösterilir, beğenilmeden merge edilmez.
+- **Bilinen Sorunlar / Dikkat Edilmesi Gerekenler:** Henüz sayfa (`index.html`) yok; `pnpm dev:site` ve `pnpm test:e2e` Faz 3'te kullanılabilecek. Faz 3'te boş assistant mesajı geçmişe yazılmamalı: API boş mesajı reddeder ve sohbet takılır. Yerel API'nin günlük sayacı `worker/.wrangler/` içinde kalıcıdır; denerken 20 hak biterse `--persist-to` ile boş bir klasör verilebilir. Gerçek model henüz denenmedi (Faz 5); o fazda girişi Cloudflare hesabının sahibi yapar.
