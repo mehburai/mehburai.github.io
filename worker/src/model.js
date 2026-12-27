@@ -132,8 +132,9 @@ export async function drawAnimal(env, animal) {
 export async function drawScene(env, place) {
   if (env.MOCK_AI === 'true') return MOCK_PICTURE;
   const prompt = [
-    `Realistic wide panorama photo of ${place.replace(/\.$/, '')}, seen from the side,`,
-    'flat level ground running straight from the left edge to the right edge along the bottom, camera exactly perpendicular to it.',
+    `Realistic wide panorama photo of ${place.replace(/\.$/, '')}, photographed straight from the side, like the backdrop of a side-scrolling game.`,
+    'The bottom quarter of the picture is one flat, level, straight strip of open ground, running horizontally from the left edge to the right edge.',
+    'No road or path leading into the distance, no curves, nothing standing on the strip.',
     'No animals, no people. Natural light. Safe for work.',
   ].join(' ');
   return paint(env, prompt, 1792, 448);
