@@ -27,6 +27,15 @@ Node.js 24.15 veya üstü ve pnpm ile çalışılır.
 - `main`'e merge olunca yalnızca `site/` klasörü yayınlanır ([pages.yml](.github/workflows/pages.yml)).
 - `worker/` değişirse sohbet API'si ayrıca elle yüklenir: `pnpm deploy:api`.
 
+## PDF okuyucu
+
+`site/vendor/pdfjs/`, `pdfjs-dist` paketinin kopyasıdır ve yalnızca PDF eklenince iner. Paket güncellenince
+kopyası da yenilenir (yenilenmezse testler uyarır):
+
+```
+cp node_modules/pdfjs-dist/legacy/build/pdf.min.mjs node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs site/vendor/pdfjs/
+```
+
 ## Belgeler
 
 - [ROADMAP.md](ROADMAP.md): fazlar ve durumları

@@ -1,5 +1,5 @@
-// Eklenen ve çizilen görseller. Yalnızca ziyaretçinin tarayıcısında (IndexedDB) durur;
-// localStorage küçük olduğu için sohbetlerde yalnızca görselin kimliği yazar.
+// Eklenen ve çizilen görseller ile eklenen dosyaların yazıları. Yalnızca ziyaretçinin
+// tarayıcısında (IndexedDB) durur; localStorage küçük olduğu için sohbetlerde kimlikleri yazar.
 const MAX_SIDE = 1024;
 // base64'e çevrilince Worker'daki sınıra sığan boyut.
 const MAX_BYTES = 440_000;
@@ -29,9 +29,10 @@ export async function toJpeg(blob) {
   throw new Error('too large');
 }
 
-export function put(id, blob) {
-  cache.set(id, blob);
-  return run('readwrite', (store) => store.put(blob, id));
+// value: görselse Blob, dosyaysa içindeki yazı.
+export function put(id, value) {
+  cache.set(id, value);
+  return run('readwrite', (store) => store.put(value, id));
 }
 
 export async function get(id) {

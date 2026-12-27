@@ -10,7 +10,7 @@
     <title>MehburAI</title>
     <meta
       name="description"
-      content="MehburAI ile tarayıcıda sohbet et, fotoğraf göster, görsel çizdir. Hesap açman gerekmez."
+      content="MehburAI ile tarayıcıda sohbet et, fotoğraf ve dosya göster, görsel çizdir. Hesap açman gerekmez."
     />
     <!-- Bağlantı paylaşılınca görünen kart. -->
     <meta property="og:type" content="website" />
@@ -129,7 +129,7 @@
             id="plus"
             class="icon-button plus"
             type="button"
-            aria-label="Fotoğraf ekle veya görsel oluştur"
+            aria-label="Dosya ekle veya görsel oluştur"
             aria-expanded="false"
             aria-controls="plus-menu"
           >
@@ -142,6 +142,10 @@
               </svg>
               Fotoğraf ekle
             </button>
+            <button id="add-file" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" /></svg>
+              Dosya ekle
+            </button>
             <button id="draw" type="button">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3M19 15v4m-2-2h4" />
@@ -149,7 +153,8 @@
               Görsel oluştur
             </button>
           </div>
-          <input id="file" type="file" accept="image/*" hidden />
+          <input id="photo-file" type="file" accept="image/*" hidden />
+          <input id="any-file" type="file" hidden />
           <textarea
             id="input"
             rows="1"

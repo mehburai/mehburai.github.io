@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { makeExe } from '../site/make-exe.js';
 
 const DOWNLOAD_URL = 'https://github.com/Mehbur07/MehburAI/releases/latest/download/MehburAI.zip';
 const API = 'http://localhost:8787/api/chat';
@@ -47,6 +48,25 @@ async function liveApi(page) {
     aborted: () => page.evaluate(() => window.live.aborted),
     count: () => page.evaluate(() => window.live.count),
   };
+}
+
+// Tek sayfalık küçük bir PDF kurar.
+function makePdf(content) {
+  const objects = [
+    '<</Type/Catalog/Pages 2 0 R>>',
+    '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>',
+    `<</Length ${content.length}>>\nstream\n${content}\nendstream`,
+    '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
+  ];
+  let text = '%PDF-1.4\n';
+  const offsets = objects.map((object, i) => {
+    const at = text.length;
+    text += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return `${String(at).padStart(10, '0')} 00000 n \n`;
+  });
+  const start = text.length;
+  return `${text}xref\n0 6\n0000000000 65535 f \n${offsets.join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${start}\n%%EOF`;
 }
 
 const input = (page) => page.getByRole('textbox', { name: 'Mesajın' });
@@ -360,14 +380,14 @@ test.describe('sohbet listesi', () => {
 test.describe('artı düğmesi', () => {
   const IMAGE_API = 'http://localhost:8787/api/image';
   const PHOTO = 'site/img/logo.webp';
-  const plus = (page) => page.getByRole('button', { name: 'Fotoğraf ekle veya görsel oluştur' });
+  const plus = (page) => page.getByRole('button', { name: 'Dosya ekle veya görsel oluştur' });
   const choose = async (page, name) => {
     await plus(page).click();
     await page.getByRole('button', { name, exact: true }).click();
   };
-  const attach = async (page, file = PHOTO) => {
+  const attach = async (page, file = PHOTO, button = 'Fotoğraf ekle') => {
     const chooser = page.waitForEvent('filechooser');
-    await choose(page, 'Fotoğraf ekle');
+    await choose(page, button);
     await (await chooser).setFiles(file);
   };
 
@@ -433,6 +453,58 @@ test.describe('artı düğmesi', () => {
     await attach(page, { name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('resim değil') });
     await expect(page.getByText('Bu dosya açılamadı. JPG ya da PNG dene.')).toBeVisible();
     await expect(sendButton(page)).toBeDisabled();
+  });
+
+  const attachFile = (page, name, buffer) =>
+    attach(page, { name, mimeType: 'application/octet-stream', buffer: Buffer.from(buffer) }, 'Dosya ekle');
+
+  test('dosyanın yazısı soruyla gider, sonraki soruda hatırlanır, yenileyince adı durur', async ({ page }) => {
+    const requests = await mockApi(page, full('Bir not.'), full('Evet.'));
+    await page.goto('/');
+    await attachFile(page, 'not.txt', 'süt al');
+    await expect(page.getByText('not.txt')).toBeVisible();
+    await expect(page.getByText(/İçindeki yazı internetteki bir servise gider/)).toBeVisible();
+    await sendButton(page).click();
+    await expect(chat(page).getByText('Bir not.')).toBeVisible();
+    const file = { name: 'not.txt', text: 'süt al' };
+    expect(requests[0]).toEqual([{ role: 'user', content: 'Bu dosya ne? Kısaca anlat.', file }]);
+
+    await page.reload();
+    await openSidebar(page);
+    await chatItem(page, 'Bu dosya ne? Kısaca anlat.').click();
+    await expect(chat(page).getByText('not.txt')).toBeVisible();
+    await ask(page, 'Süt var mı?');
+    await expect(chat(page).getByText('Evet.')).toBeVisible();
+    expect(requests[1].map((m) => m.file)).toEqual([file, undefined, undefined]);
+  });
+
+  test('exe çalıştırılmadan okunur, uzun yazının başı alınır', async ({ page }) => {
+    const requests = await mockApi(page, full('Bir oyun.'));
+    await page.goto('/');
+    await attachFile(page, 'oyun.exe', makeExe());
+    await expect(page.getByText('oyun.exe')).toBeVisible();
+    await ask(page, 'Güvenli mi?');
+    await expect(chat(page).getByText('Bir oyun.')).toBeVisible();
+    expect(requests[0][0].file.text).toContain('Ürün adı: Örnek Oyun');
+    await attachFile(page, 'uzun.txt', 'a'.repeat(20_000));
+    await expect(page.getByText(/Dosya uzun, yalnızca başı okundu/)).toBeVisible();
+  });
+
+  test('PDF yazısı okunur, yazısız PDF resim olarak eklenir, bozuk PDF söylenir', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    const requests = await mockApi(page, full('Bir ödev.'));
+    await page.goto('/');
+    await attachFile(page, 'odev.pdf', makePdf('BT /F1 24 Tf 20 100 Td (Merhaba odev) Tj ET'));
+    await expect(page.getByText('odev.pdf')).toBeVisible();
+    await ask(page, 'Bu ne?');
+    await expect(chat(page).getByText('Bir ödev.')).toBeVisible();
+    expect(requests[0][0].file).toEqual({ name: 'odev.pdf', text: 'Merhaba odev' });
+    await attachFile(page, 'tarama.pdf', makePdf('0 1 1 rg 20 20 100 100 re f'));
+    await expect(page.getByText('Fotoğraf eklendi')).toBeVisible();
+    await attachFile(page, 'bozuk.pdf', '%PDF-1.4 bozuk');
+    await expect(page.getByText('Bu dosya açılamadı. Bozuk ya da şifreli olabilir.')).toBeVisible();
+    expect(errors).toEqual([]);
   });
 
   test('görsel çizilir, kaydedilir, yenileyince durur ve hakkında soru sorulur', async ({ page }) => {
@@ -581,7 +653,7 @@ test.describe('indirme ve sayfa', () => {
     await expect(input(page)).toBeDisabled();
     await expect(sendButton(page)).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Kara delikler nasıl oluşur?' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Fotoğraf ekle veya görsel oluştur' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Dosya ekle veya görsel oluştur' })).toBeDisabled();
     await expect(page.getByRole('banner').getByRole('link', { name: 'İndir' })).toHaveAttribute('href', DOWNLOAD_URL);
   });
 

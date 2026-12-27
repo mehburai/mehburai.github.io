@@ -60,5 +60,5 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - ✅ `+` düğmesi: fotoğrafa soru sorma ve görsel oluşturma (`feature/images`)
 - ✅ Paylaşım önizleme görseli (`feature/share-preview`)
 - ✅ `mehbur07.github.io` sitesinden bağlantı
-- Dosya inceleme: belge, kod ve `.exe` (`feature/files`)
+- ✅ Dosya inceleme: belge, kod ve `.exe` (`feature/files`)
 - İngilizce arayüz (`feature/english-ui`)
