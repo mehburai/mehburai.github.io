@@ -58,9 +58,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 
 ## v1.1.0: Görseller ve İngilizce
 - ✅ `+` düğmesi: fotoğrafa soru sorma ve görsel oluşturma (`feature/images`)
-
-## Sonrası için fikirler
-`v1.0.0`'dan sonra eklenecekler:
-- İngilizce arayüz
-- Paylaşım önizleme görseli
-- `mehbur07.github.io` sitesinden bağlantı
+- ✅ Paylaşım önizleme görseli (`feature/share-preview`)
+- ✅ `mehbur07.github.io` sitesinden bağlantı
+- Dosya inceleme: belge, kod ve `.exe` (`feature/files`)
+- İngilizce arayüz (`feature/english-ui`)

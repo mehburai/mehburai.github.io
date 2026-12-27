@@ -615,6 +615,18 @@ test.describe('indirme ve sayfa', () => {
     await expect(page.getByRole('heading', { name: /Merhaba, ben MehburAI/ })).toBeVisible();
   });
 
+  test('bağlantı paylaşılınca başlık ve görsel çıkar', async ({ page, request }) => {
+    await page.goto('/');
+    const meta = (name) => page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute('content');
+    expect(await meta('og:title')).toBe('MehburAI');
+    expect(await meta('og:url')).toBe('https://mehburai.github.io/');
+    expect(await meta('twitter:card')).toBe('summary_large_image');
+    const image = await request.get(new URL(await meta('og:image')).pathname);
+    expect(image.headers()['content-type']).toBe('image/jpeg');
+    // WhatsApp büyük görselleri göstermeyebilir.
+    expect((await image.body()).length).toBeLessThan(300_000);
+  });
+
   test('arama motorları site haritasını bulur', async ({ request }) => {
     const robots = await (await request.get('/robots.txt')).text();
     expect(robots).toContain('User-agent: *');
