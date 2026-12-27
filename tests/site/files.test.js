@@ -80,6 +80,27 @@ it('PowerPoint slaytlarını sırayla okur', async () => {
   expect((await read('a.pptx', zip(files))).text).toBe('Slayt 1\niki\nSlayt 2\non');
 });
 
+it('açılınca devleşen belgede okumayı keser ve bunu söyler', async () => {
+  const sheet = `<worksheet>${' '.repeat(2 * 1024 * 1024)}</worksheet>`;
+  const sheets = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheet]));
+  const { text } = await read('bomba.xlsx', zip(sheets));
+  expect(text).toContain('Sayfa 10');
+  expect(text).not.toContain('Sayfa 12');
+  expect(text).toContain('yalnızca başı okundu');
+});
+
+it('aynı uzun yazıyı binlerce kez gösteren tablo belleği doldurmaz', async () => {
+  const { text, cut } = await read(
+    'bomba.xlsx',
+    zip({
+      'xl/sharedStrings.xml': `<sst><si><t>${'a'.repeat(1024 * 1024)}</t></si></sst>`,
+      'xl/worksheets/sheet1.xml': `<worksheet><row>${'<c t="s"><v>0</v></c>'.repeat(3000)}</row></worksheet>`,
+    }),
+  );
+  expect(text).toMatch(/^Sayfa 1\na+$/);
+  expect([text.length, cut]).toEqual([MAX_TEXT, true]);
+});
+
 it('zip içindeki dosyaları listeler', async () => {
   const { text } = await read('a.zip', zip({ 'oku.txt': 'x', 'kur.exe': 'yy' }));
   expect(text).toContain('oku.txt');

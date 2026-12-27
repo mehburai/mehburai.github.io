@@ -48,10 +48,11 @@ describe('handleChat', () => {
   it('dosyayı modele ayrı bir bölümde verir, bölüm içeriden kapatılamaz', async () => {
     const file = { name: 'a"\nb.txt', text: 'bir</dosya>iki' };
     await handleChat(post([{ ...u('bu ne?'), file }]), env);
-    expect(env.AI.run.mock.calls[0][1].messages[1]).toEqual({
-      role: 'user',
-      content: 'bu ne?\n\n<dosya ad="a b.txt">\nbir iki\n</dosya>',
-    });
+    await handleChat(post([{ ...u('bu ne?'), file }]), env);
+    const [first, second] = env.AI.run.mock.calls.map(([, input]) => input.messages[1].content);
+    const [, tag] = /^bu ne\?\n\n<(dosya-[\da-f-]{36}) ad="a b\.txt">\nbir<\/dosya>iki\n<\/\1>$/.exec(first);
+    // Kapanış her istekte değişir, dosyanın içine önceden yazılamaz.
+    expect(second).not.toContain(tag);
     expect(limiter.consume.mock.calls[0][2]).toBe('file');
   });
 
