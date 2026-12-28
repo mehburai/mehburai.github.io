@@ -52,8 +52,8 @@ export const EN = {
   Gerekir: 'Needed',
   'İnternetsiz de çalışır': 'Works offline too',
   'Mesaj sınırı': 'Message limit',
-  'Günde yaklaşık 1000 mesaj, 65 görsel ya da 30 video; hakkı bütün site paylaşır':
-    'About 1000 messages, 65 images or 30 videos a day, shared by the whole site',
+  'Günde yaklaşık 1000 kısa mesaj, 65 görsel ya da 30 video; hakkı bütün site paylaşır':
+    'About 1000 short messages, 65 images or 30 videos a day, shared by the whole site',
   'Sınır yok': 'No limit',
   'Bilgisayarı kontrol': 'Computer control',
   Yapamaz: 'No',

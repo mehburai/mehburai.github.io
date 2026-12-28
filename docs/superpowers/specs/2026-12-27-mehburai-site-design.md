@@ -122,8 +122,10 @@ yaklaşık tutarı kadar düşer:
 
 | İş | Neuron | Pay yalnız buna harcanırsa |
 |---|---|---|
-| Mesaj | 8 | 1.000 |
-| Dosyalı mesaj, şarkı | 35 | 228 |
+| Kısa mesaj | 8 | 1.000 |
+| Geçmişi dolu uzun mesaj | 26 | 307 |
+| Fotoğraflı mesaj | 18 ve üstü | 444 |
+| Şarkı | 35 | 228 |
 | Görsel | 115 | 69 |
 | Video | 245 | 32 |
 | Kara delik ya da yıldız videosu | 0 | sınırsız |
@@ -161,7 +163,7 @@ bir daha sorulur. Gerçek kişiler çizilmez.
 |---|---|
 | Bir görselin haktan düşen payı | 115 neuron (ölçülen yaklaşık 110) |
 | Reddedilen çizim isteği | 1 mesaj |
-| Dosyalı mesajın haktan düşen payı | 35 neuron (ölçülen en çok 35) |
+| Dosyalı mesajın haktan düşen payı | uzunluğuna göre 32 neuron ve üstü (ölçülen en çok 35) |
 
 Görseller ve dosya yazıları sunucuda saklanmaz; ziyaretçinin tarayıcısında (IndexedDB) durur, sohbet silinince silinir.
 

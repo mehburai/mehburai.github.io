@@ -40,7 +40,7 @@ cp node_modules/pdfjs-dist/legacy/build/pdf.min.mjs node_modules/pdfjs-dist/lega
 
 Cloudflare bütün siteye günde 10.000 neuron verir (yapay zeka kullanım birimi); 03.00'te (Türkiye) yenilenir. Hak
 bitince para kesilmez, site "bugünlük doldu" der. Bir kişi en çok 8.000 neuron kullanabilir ve onu istediği gibi
-harcar: yaklaşık 1000 mesaj, 65 görsel ya da 30 video. Her işin tutarı `worker/src/limiter.js` içindedir.
+harcar: yaklaşık 1000 kısa mesaj, 65 görsel ya da 30 video. Her işin tutarı `worker/src/limiter.js` içindedir.
 
 ## Şarkılar
 

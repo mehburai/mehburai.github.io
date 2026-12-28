@@ -1,7 +1,7 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { beforeEach, expect, it } from 'vitest';
-import { clientKey } from '../../worker/src/limiter.js';
+import { chatCost, clientKey } from '../../worker/src/limiter.js';
 
 const DAY1 = Date.UTC(2026, 11, 27, 12);
 const DAY2 = Date.UTC(2026, 11, 28, 0, 0, 1);
@@ -66,7 +66,6 @@ it.each([
   ['image', 69],
   ['video', 32],
   ['song', 228],
-  ['file', 228],
 ])('%s için ayrı sınır yoktur, pay bitene kadar %i kez yapılır', async (kind, times) => {
   for (let i = 0; i < times; i++) expect(await s.consume('1.2.3.4', DAY1, kind)).toEqual({ ok: true });
   expect(await s.consume('1.2.3.4', DAY1, kind)).toEqual({ ok: false, error: 'user_limit' });
@@ -80,4 +79,16 @@ it.each([
   await s.consume('1.2.3.4', DAY1, kind);
   await s.release('1.2.3.4', DAY1, part);
   expect(await spent()).toEqual([8]);
+});
+
+it('uzun, dosyalı ve fotoğraflı mesaj haktan daha çok düşer', async () => {
+  const says = (length, extra) => ({ role: 'user', content: 'a'.repeat(length), ...extra });
+  expect(chatCost([says(20)])).toBe(8);
+  expect(chatCost([says(5000), says(1000)])).toBe(26);
+  expect(chatCost([says(20, { image: 'data:image/jpeg;base64,/9j/' })])).toBe(18);
+  expect(chatCost([says(20, { file: { name: 'a.txt', text: 'a'.repeat(8000) } })])).toBe(32);
+  await s.consume('1.2.3.4', DAY1, 26);
+  expect(await spent()).toEqual([26]);
+  await s.release('1.2.3.4', DAY1, 26);
+  expect(await spent()).toEqual([0]);
 });

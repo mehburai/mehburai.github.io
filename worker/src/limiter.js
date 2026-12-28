@@ -3,10 +3,9 @@ import { DurableObject } from 'cloudflare:workers';
 // Cloudflare bütün siteye günde 10.000 neuron verir ve bitince isteği kendisi reddeder (chat.js, 4006); burada
 // yalnızca bir kişinin payı sayılır. Kalan 2.000, biri payını bitirse de başkaları yazabilsin diyedir.
 const USER_LIMIT = 8000;
-// Her işin yaklaşık neuron tutarı.
+// Her işin yaklaşık neuron tutarı. Mesajınki uzunluğuna göre değişir (chatCost).
 const COSTS = {
   chat: 8,
-  file: 35,
   song: 35,
   image: 115,
   // Çizilmeyen görselin geri verilen kısmı; isteği denetlemek bir mesaj sayılır.
@@ -15,6 +14,17 @@ const COSTS = {
   // Çizilmeyen videonun geri verilen kısmı.
   clip: 237,
 };
+
+// Model her mesajda geçmişi ve dosyayı baştan okur; uzun sohbet bu yüzden daha çok harcar. Ölçülen: kısa mesaj 2-11,
+// geçmişi dolu mesaj 26, dosyalı mesaj en çok 35.
+export function chatCost(messages) {
+  const length = messages.reduce((sum, { content, file }) => sum + content.length + (file?.text.length ?? 0), 0);
+  const photo = messages.some(({ image }) => image) ? 10 : 0;
+  return COSTS.chat + Math.floor(length / 330) + photo;
+}
+
+// İş adıyla ya da doğrudan tutarıyla verilir.
+const costOf = (kind) => COSTS[kind] ?? kind;
 
 const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
 const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -49,8 +59,8 @@ export class UsageLimiter extends DurableObject {
     const day = dayOf(now) > today ? dayOf(now) : today;
     const key = await this.#userKey(ip, day);
     // Buradan sonra await yok: aynı anda gelen istekler sınırı aşamaz.
-    if (this.#count(day, key) + COSTS[kind] > USER_LIMIT) return { ok: false, error: 'user_limit' };
-    this.#add(day, key, COSTS[kind]);
+    if (this.#count(day, key) + costOf(kind) > USER_LIMIT) return { ok: false, error: 'user_limit' };
+    this.#add(day, key, costOf(kind));
     return { ok: true };
   }
 
@@ -59,7 +69,7 @@ export class UsageLimiter extends DurableObject {
     // Gün değiştiyse o günün kaydı zaten silinmiştir.
     if (this.#salt()?.day !== day) return;
     const key = await this.#userKey(ip, day);
-    this.#add(day, key, -COSTS[kind]);
+    this.#add(day, key, -costOf(kind));
   }
 
   #add(day, key, amount) {

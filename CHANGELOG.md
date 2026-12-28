@@ -20,7 +20,7 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Sitenin bağlantısı paylaşılınca başlık ve görsel çıkar.
 
 ### Değişti
-- Günlük sınırlar ücretsiz hakkın izin verdiği en yükseğe çıktı. Görsel ve video için ayrı sınır kalktı; bir kişi günde yaklaşık 1000 mesaj, 65 görsel ya da 30 video yapabilir.
+- Günlük sınırlar ücretsiz hakkın izin verdiği en yükseğe çıktı. Görsel ve video için ayrı sınır kalktı; bir kişi günde yaklaşık 1000 kısa mesaj, 65 görsel ya da 30 video yapabilir.
 
 ## [1.0.0] - 2026-12-27
 
