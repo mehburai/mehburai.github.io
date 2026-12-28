@@ -42,6 +42,20 @@ Cloudflare bütün siteye günde 10.000 neuron verir (yapay zeka kullanım birim
 bitince para kesilmez, site "bugünlük doldu" der. Bir kişi en çok 8.000 neuron kullanabilir ve onu istediği gibi
 harcar: yaklaşık 1000 kısa mesaj, 65 görsel ya da 30 video. Her işin tutarı `worker/src/limiter.js` içindedir.
 
+## Türler ve dosya türleri
+
+Görselin ve videonun türü (sinematik, anime, piksel...) `site/js/styles.js` içindedir. Yapay zekanın çizdiği resimlere
+türü API söyletir (`worker/src/style.js`, adlar aynı kalmalıdır). Videodaki sinematik, piksel ve eski film görüntüsünü
+tarayıcı ekler; kara delik ve yıldızlarda bütün türleri tarayıcı uygular.
+
+"Kaydet" düğmesindeki dosya türleri `site/js/save.js` içindedir: JPG, PNG, WebP; MP3, WAV; MP4, WebM, GIF. Tarayıcının
+yapamadığı tür gösterilmez. GIF'i `site/js/gif.js`, MP3'ü [lamejs](https://github.com/shijinyu/lamejs) (LGPL-3.0) yapar. lamejs
+yalnızca MP3 seçilince iner; paket güncellenince kopyası da yenilenir (yenilenmezse testler uyarır):
+
+```
+cp node_modules/@breezystack/lamejs/dist/lamejs.js node_modules/@breezystack/lamejs/LICENSE site/vendor/lamejs/
+```
+
 ## Şarkılar
 
 API yalnızca sözleri ve notaları gönderir (`worker/src/song.js`). Çalgıları tarayıcı üretir (`site/js/song.js`), sözleri

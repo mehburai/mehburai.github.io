@@ -14,6 +14,8 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Şarkı istekleri ve yazılan sözler çocuklara uygunluk için denetlenir.
 - `+` düğmesine “Video yap” geldi: yazılan dört ayaklı hayvan, istenen yerde gerçekten yürür ve video olarak kaydedilebilir.
 - Videolar artık yalnızca hayvan değil: kara delik, gezegen, galaksi, araba, roket, kuş, balık, gemi, dans eden robot, şelale, yanardağ, yağmur, havai fişek ve daha fazlası yapılabilir. Kara delik videosu haktan düşmez, site doluyken de yapılır.
+- Görselin ve videonun türü seçilebilir: sinematik, anime, çizgi film, 3D animasyon, suluboya, piksel, eski film.
+- Kaydederken dosya türü seçilebilir: görselde JPG, PNG, WebP; şarkıda MP3, WAV; videoda MP4, WebM, GIF.
 - Site İngilizce de kullanılabilir: üstteki EN düğmesi dili değiştirir, seçim hatırlanır.
 - Dosya eklenip incelenebilir: yazı, kod, PDF, Word, Excel, PowerPoint, zip ve `.exe`. Dosya tarayıcının içinde okunur, programlar çalıştırılmaz.
 - Açılınca devleşen belgeler (zip bombası) sayfayı dondurmaz; dosyanın içine gizlenen talimatlar kullanıcı mesajı gibi görünemez.
