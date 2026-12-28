@@ -87,6 +87,9 @@ it('uzun, dosyalı ve fotoğraflı mesaj haktan daha çok düşer', async () => 
   expect(chatCost([says(5000), says(1000)])).toBe(26);
   expect(chatCost([says(20, { image: 'data:image/jpeg;base64,/9j/' })])).toBe(18);
   expect(chatCost([says(20, { file: { name: 'a.txt', text: 'a'.repeat(8000) } })])).toBe(32);
+  // Çok sayıda minik mesaj ve emoji az gösterilemez.
+  expect(chatCost(Array.from({ length: 330 }, () => says(1)))).toBe(29);
+  expect(chatCost([{ role: 'user', content: '😀'.repeat(500) }])).toBe(14);
   await s.consume('1.2.3.4', DAY1, 26);
   expect(await spent()).toEqual([26]);
   await s.release('1.2.3.4', DAY1, 26);

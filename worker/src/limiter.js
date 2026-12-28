@@ -18,7 +18,9 @@ const COSTS = {
 // Model her mesajda geçmişi ve dosyayı baştan okur; uzun sohbet bu yüzden daha çok harcar. Ölçülen: kısa mesaj 2-11,
 // geçmişi dolu mesaj 26, dosyalı mesaj en çok 35.
 export function chatCost(messages) {
-  const length = messages.reduce((sum, { content, file }) => sum + content.length + (file?.text.length ?? 0), 0);
+  // Emoji gibi harfler ve her mesajın başındaki işaretler de modele yük olur: bayt sayılır, mesaj başına 20 eklenir.
+  const bytes = (text) => new TextEncoder().encode(text).length;
+  const length = messages.reduce((sum, { content, file }) => sum + 20 + bytes(content) + bytes(file?.text ?? ''), 0);
   const photo = messages.some(({ image }) => image) ? 10 : 0;
   return COSTS.chat + Math.floor(length / 330) + photo;
 }
