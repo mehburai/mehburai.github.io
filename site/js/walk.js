@@ -282,9 +282,11 @@ function createPainter(canvas) {
   };
 }
 
-function pixelsOf(image) {
+// flip: resim aynadaki gibi ters çevrilir.
+export function pixelsOf(image, flip = false) {
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (flip) context.setTransform(-1, 0, 0, 1, W, 0);
   context.drawImage(image, 0, 0, W, H);
   return context.getImageData(0, 0, W, H).data;
 }

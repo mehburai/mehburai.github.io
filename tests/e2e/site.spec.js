@@ -718,7 +718,7 @@ test.describe('artı düğmesi', () => {
     const requests = await mockApi(page, full('Merhaba.'));
     await page.goto('/');
     await choose(page, 'Video yap');
-    await expect(input(page)).toHaveAttribute('placeholder', 'Hangi hayvan nerede yürüsün?');
+    await expect(input(page)).toHaveAttribute('placeholder', 'Ne videosu yapayım?');
     await ask(page, 'Ormanda tilki');
     const canvas = chat(page).getByRole('img', { name: 'Ormanda tilki' });
     await expect(canvas).toBeVisible();
@@ -761,6 +761,76 @@ test.describe('artı düğmesi', () => {
     expect(errors).toEqual([]);
   });
 
+  // Sahte film: öndeki şey yeşil zeminde kırmızı bir kutu, yer renkli bir resim.
+  async function mockFilm(page, film, parts = []) {
+    const plan = { move: 'none', effect: 'none', look: 'none', flip: false, wheels: [], flows: [], ...film };
+    await page.route(VIDEO_API, async (route) => {
+      const pictures = await page.evaluate((names) => {
+        const paint = (back, box) => {
+          const canvas = Object.assign(document.createElement('canvas'), { width: 1024, height: 576 });
+          const context = canvas.getContext('2d');
+          context.fillStyle = back;
+          context.fillRect(0, 0, 1024, 576);
+          for (let x = 0; x < 1024 && !box; x += 32) {
+            context.fillStyle = `hsl(${x} 60% 50%)`;
+            context.fillRect(x, x / 2, 32, 300);
+          }
+          context.fillStyle = '#c02020';
+          if (box) context.fillRect(300, 200, 400, 180);
+          return canvas.toDataURL('image/jpeg').split(',')[1];
+        };
+        return Object.fromEntries(names.map((name) => [name, name === 'subject' ? paint('#00c800', true) : paint('#80a0c0')]));
+      }, parts);
+      await route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ film: plan, ...pictures }) });
+    });
+  }
+
+  for (const [prompt, film, parts] of [
+    ['kara delik', { backdrop: 'hole' }],
+    ['uzayda roket', { backdrop: 'stars', move: 'rocket', effect: 'meteors' }, ['subject']],
+    ['halkalı gezegen', { backdrop: 'planet', look: 'rings' }, ['place']],
+    ['güneş', { backdrop: 'planet', look: 'glow' }, ['place']],
+    ['galaksi', { backdrop: 'galaxy' }, ['place']],
+    ['yağmurda araba', { backdrop: 'place', move: 'drive', effect: 'storm', flip: true, wheels: [[0.35, 0.6, 0.05]] }, ['subject', 'place']],
+    ['denizde gemi', { backdrop: 'place', move: 'sail', effect: 'snow' }, ['subject', 'place']],
+    ['şelale', { backdrop: 'place', effect: 'leaves', flows: [{ kind: 'water', toward: 'down', box: [0, 0, 1, 1] }] }, ['place']],
+    ['yanardağ', { backdrop: 'place', effect: 'embers', flows: [{ kind: 'lava', toward: 'down', box: [0, 0, 1, 1] }] }, ['place']],
+    ['havai fişek', { backdrop: 'place', effect: 'fireworks' }, ['place']],
+    ['toz', { backdrop: 'place', effect: 'motes' }, ['place']],
+    ['balık', { backdrop: 'place', move: 'swim', effect: 'bubbles' }, ['subject', 'place']],
+  ]) {
+    test(`video oynar: ${prompt}`, async ({ page }) => {
+      const errors = [];
+      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      page.on('pageerror', (e) => errors.push(e.message));
+      await mockFilm(page, film, parts);
+      await page.goto('/');
+      await choose(page, 'Video yap');
+      await ask(page, prompt);
+      const canvas = chat(page).getByRole('img', { name: prompt });
+      await expect(canvas).toBeVisible();
+      const first = await snapshot(canvas);
+      await expect.poll(() => snapshot(canvas)).not.toBe(first);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('kara delik kaydedilir, yenileyince durur', async ({ page }) => {
+    await mockFilm(page, { backdrop: 'hole' });
+    await page.goto('/');
+    await choose(page, 'Video yap');
+    await ask(page, 'kara delik');
+    const canvas = chat(page).getByRole('img', { name: 'kara delik' });
+    await expect(canvas).toBeVisible();
+    const download = page.waitForEvent('download');
+    await chat(page).getByRole('button', { name: 'Kaydet' }).click();
+    expect(statSync(await (await download).path()).size).toBeGreaterThan(20_000);
+    await page.reload();
+    await openSidebar(page);
+    await chatItem(page, 'kara delik').click();
+    await expect(canvas).toBeVisible();
+  });
+
   test('uzun ipucu yazı kutusuna sığar, gönderince kutu eski boyuna döner', async ({ page }) => {
     await mockVideo(page);
     await page.goto('/');
@@ -792,7 +862,6 @@ test.describe('artı düğmesi', () => {
 
   for (const [error, status, text] of [
     ['unsafe', 422, 'Bunun videosunu yapamam. Başka bir şey dene.'],
-    ['not_walker', 422, 'Şimdilik yalnızca dört ayaklı hayvanları yürütebiliyorum.'],
     ['video_limit', 429, 'Bugünlük video hakkın bitti.'],
     ['video_site_limit', 429, 'Site bugün yapabileceği videoları bitirdi.'],
   ]) {

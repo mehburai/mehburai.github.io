@@ -50,9 +50,19 @@ Kayıtlar [DFKI OT](https://github.com/marytts/dfki-ot-data) kayıtlarıdır, li
 
 ## Videolar
 
-API iki resim gönderir (`worker/src/video.js`): düz yeşil zeminde duran hayvan ve yürüyeceği yer. `site/js/walk.js` yeşili
-siler, hayvanı kukla gibi eklemlerinden büker, yeri de arkadan kaydırır; bu yüzden ücretsizdir. Çizim modeli hayvanı
-`worker/src/pose.js` içindeki örnek duruşta çizer. Eklemlerin yeri bu duruştan bilindiği için ikisi birlikte değişir.
+Hazır video modeli kullanılmaz (ücretsiz olanı yok); resimler bir kez çizilir, hareketi tarayıcı yapar. API önce isteği
+plana çevirir (`worker/src/film.js`): arkada ne var, önde ne var, nasıl hareket ediyor, hangi efekt var. Sonra
+`site/js/film.js` planı oynatır:
+
+- **Uzay** (`site/js/space.js`): Kara delik ve yıldızlar formülle çizilir, video hakkından düşmez. Işığın kara delik
+  yanında nasıl büküldüğü bir kez hesaplanıp tabloda tutulur. Gezegenin haritası küreye sarılır, galaksi döndürülür.
+- **Öndeki şey**: Düz yeşil zeminde çizilir (yeşil şeyler mavi zeminde), zemini silinir ve `MOVES` listesindeki
+  hareketlerden biriyle oynatılır. Tekerleklerin yerini ve şeyin hangi yöne baktığını yapay zeka resme bakarak söyler.
+- **Yerler**: Suyun, lavın ve dumanın yerini de yapay zeka söyler; yalnızca oralar akar.
+- **Efektler**: Yağmur, kar, havai fişek gibi efektleri tarayıcı çizer.
+
+Yürüyen dört ayaklı hayvan ayrı çalışır: `site/js/walk.js` hayvanı kukla gibi eklemlerinden büker. Çizim modeli onu
+`worker/src/pose.js` içindeki örnek duruşta çizer; eklemlerin yeri bu duruştan bilindiği için ikisi birlikte değişir.
 
 ## Diller
 

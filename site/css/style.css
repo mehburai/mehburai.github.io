@@ -527,7 +527,7 @@ summary::after {
   background: var(--card);
   object-fit: cover;
 }
-/* Yürüyen hayvan. */
+/* Video: tuval ve düğmeleri. */
 .video {
   display: grid;
   justify-items: start;

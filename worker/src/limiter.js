@@ -4,7 +4,7 @@ const USER_LIMIT = 60;
 // Cloudflare'in günlük ücretsiz hakkı 10.000 neuron. Bir pay 16 neuron sayılır; sıradan mesaj 2-11 harcar.
 const SITE_LIMIT = 600;
 const IMAGE_LIMIT = 5;
-// Bir video yaklaşık 235 neuron: iki çizim ve denetimleri.
+// Bir video yaklaşık 235 neuron: en çok iki çizim ve denetimleri. Hiç çizim gerekmezse hak geri verilir.
 const VIDEO_LIMIT = 1;
 const SITE_VIDEO_LIMIT = 5;
 const SITE_KEY = 'site';

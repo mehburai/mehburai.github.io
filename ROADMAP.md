@@ -67,3 +67,4 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - ✅ Daha yüksek günlük mesaj hakkı (`feature/higher-limits`)
 - ✅ Video: dört ayaklı hayvan gerçekten yürür (`feature/walking-video`)
 - ✅ Şarkının sözlerini söyleyen ses (`feature/singing-voice`)
+- ✅ Her konuda video: uzay, araçlar, doğa (`feature/any-video`)

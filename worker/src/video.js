@@ -1,9 +1,10 @@
 import { errorResponse, readJson, TOO_LONG, withLimit } from './chat.js';
 import { isFlagged } from './image.js';
-import { drawAnimal, drawScene, isSuitable, planVideo } from './model.js';
+import { drawAnimal, drawBackdrop, drawSubject, facesLeft, findFlows, findWheels, isSuitable, planVideo } from './model.js';
 import { parseMessages } from './validate.js';
 
-// Yürüyen hayvan videosu: hayvan ve yer birer kez çizilir, yürüyüşü tarayıcı yapar (site/js/walk.js).
+// Video: önce ne olacağı planlanır, öndeki şey ve arkadaki yer birer kez çizilir. Hareketi tarayıcı yapar
+// (site/js/film.js, yürüyen hayvanda site/js/walk.js).
 export async function handleVideo(request, env) {
   const body = await readJson(request);
   if (body === TOO_LONG) return errorResponse('too_long');
@@ -18,20 +19,39 @@ export async function handleVideo(request, env) {
       return errorResponse(error);
     };
     const plan = await planVideo(env, parsed.messages[0].content);
-    if (plan.error) return refuse(plan.error);
+    if (!plan) return refuse('unsafe');
+    const { backdrop, subject, move, place, look } = plan;
+    const walks = move === 'walk';
 
-    const drawings = await Promise.allSettled([drawAnimal(env, plan.animal), drawScene(env, plan.place)]);
+    const drawings = await Promise.allSettled([
+      subject && (walks ? drawAnimal(env, subject) : drawSubject(env, subject, move)),
+      place && drawBackdrop(env, plan),
+    ]);
     const failed = drawings.find(({ status }) => status === 'rejected');
     if (failed) {
       if (!isFlagged(failed.reason)) throw failed.reason;
       // Resimlerden biri çizildiyse kullanım harcanmıştır; hak geri verilmez.
-      return drawings.some(({ status }) => status === 'fulfilled') ? errorResponse('unsafe') : refuse('unsafe');
+      return drawings.some(({ value }) => value) ? errorResponse('unsafe') : refuse('unsafe');
     }
-    const pictures = drawings.map(({ value }) => value);
+    const [front, back] = drawings.map(({ value }) => value);
+    // Kara deliği ve yıldızları tarayıcı kendisi çizer.
+    if (!front && !back) await release('clip');
 
-    const verdicts = await Promise.all(pictures.map((picture) => isSuitable(env, picture)));
+    // Tekerlek, yön ya da akan yer bulunamazsa film onlarsız oynar.
+    const quietly = (work, other = []) => work.catch(() => other);
+    const [flip, wheels, flows, ...verdicts] = await Promise.all([
+      front && !walks && move !== 'dance' ? quietly(facesLeft(env, front), false) : false,
+      move === 'drive' ? quietly(findWheels(env, front)) : [],
+      backdrop === 'place' && !subject ? quietly(findFlows(env, back)) : [],
+      ...[front, back].filter(Boolean).map((picture) => isSuitable(env, picture)),
+    ]);
     if (verdicts.includes(false)) return errorResponse('unsafe');
-    const [animal, scene] = pictures;
-    return Response.json({ animal, scene }, { headers: { 'Cache-Control': 'no-store' } });
+
+    const headers = { 'Cache-Control': 'no-store' };
+    if (walks) return Response.json({ animal: front, scene: back }, { headers });
+    // Hiçbir şeyin kıpırdamadığı bir yerde ışıkta uçuşan tozlar görünür.
+    const still = backdrop === 'place' && !subject && !flows.length && plan.effect === 'none';
+    const film = { backdrop, move, effect: still ? 'motes' : plan.effect, look, flip, wheels, flows };
+    return Response.json({ film, subject: front ?? undefined, place: back ?? undefined }, { headers });
   });
 }
