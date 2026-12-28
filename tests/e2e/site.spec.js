@@ -523,6 +523,10 @@ test.describe('artı düğmesi', () => {
     const [jpg, png] = [await save(page, 'JPG'), await save(page, 'PNG')];
     expect([jpg.suggestedFilename(), png.suggestedFilename()]).toEqual(['mehburai.jpg', 'mehburai.png']);
     expect(readFileSync(await png.path()).subarray(1, 4).toString()).toBe('PNG');
+    for (const [type, start] of [['PDF', '%PDF'], ['SVG', '<svg'], ['TIFF', 'II*'], ['ICO', '\0\0\x01'], ['GIF', 'GIF89a'], ['PSD', '8BPS']]) {
+      const file = await save(page, type);
+      expect(readFileSync(await file.path()).subarray(0, start.length).toString()).toBe(start);
+    }
     // Çizimden sonra yazı kutusu normal sohbete döner.
     await expect(input(page)).toHaveAttribute('placeholder', 'Bir şey sor');
 
@@ -636,6 +640,24 @@ test.describe('artı düğmesi', () => {
     const sizes = [wav, mp3].map(async (file) => statSync(await file.path()).size);
     expect(await sizes[1]).toBeGreaterThan(500_000);
     expect(await sizes[1]).toBeLessThan((await sizes[0]) / 4);
+    // FLAC geri açılınca WAV ile aynı sesi verir.
+    const flac = await save(page, 'FLAC');
+    const [same, small] = await page.evaluate(
+      async (files) => {
+        const context = new OfflineAudioContext(2, 1, 32000);
+        const bytes = files.map((file) => Uint8Array.from(atob(file), (char) => char.charCodeAt(0)).buffer);
+        const [a, b] = await Promise.all(bytes.map((buffer) => context.decodeAudioData(buffer.slice(0))));
+        const equal = [0, 1].every((c) => {
+          const other = b.getChannelData(c);
+          return a.getChannelData(c).every((value, i) => Math.abs(value - other[i]) < 1e-4);
+        });
+        return [equal && a.length === b.length, bytes[1].byteLength < bytes[0].byteLength * 0.8];
+      },
+      await Promise.all([wav, flac].map(async (file) => readFileSync(await file.path()).toString('base64'))),
+    );
+    expect([same, small]).toEqual([true, true]);
+    const ogg = await save(page, 'OGG');
+    expect(readFileSync(await ogg.path()).subarray(0, 4).toString()).toBe('OggS');
     await expect(input(page)).toHaveAttribute('placeholder', 'Bir şey sor');
 
     await page.reload();
@@ -821,6 +843,22 @@ test.describe('artı düğmesi', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test('video başka türe çevrilir', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await mockVideo(page);
+    await page.goto('/');
+    await choose(page, 'Video yap');
+    await ask(page, 'Ormanda tilki');
+    const mkv = await save(page, 'MKV');
+    expect(mkv.suggestedFilename()).toBe('mehburai.mkv');
+    const bytes = readFileSync(await mkv.path());
+    expect(bytes.subarray(0, 4).toString('hex')).toBe('1a45dfa3');
+    expect(bytes.subarray(0, 64).toString('latin1')).toContain('matroska');
+    expect(bytes.length).toBeGreaterThan(20_000);
+    expect(errors).toEqual([]);
+  });
 
   test('kara delik kaydedilir, yenileyince durur', async ({ page }) => {
     await mockFilm(page, { backdrop: 'hole' });

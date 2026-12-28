@@ -386,7 +386,8 @@ function songElement(song) {
   figure.append(element('p', 'song-title', song.title), status, lyrics);
 
   songUrl(song).then(
-    ({ url, file, sung }) => {
+    async ({ url, file, sung }) => {
+      const formats = await songFormats(file);
       const audio = element('audio');
       audio.controls = true;
       audio.src = url;
@@ -399,7 +400,7 @@ function songElement(song) {
       for (const name of ['timeupdate', 'seeked', 'ended']) audio.addEventListener(name, mark);
       status.replaceWith(audio);
       if (!sung) audio.after(element('p', 'muted', t('Ses indirilemedi, yalnızca çalgılar çalıyor.')));
-      figure.append(saveElement(songFormats(file)));
+      figure.append(saveElement(formats));
       if (sung) {
         // Ses kayıtlarının lisansı, kaynağın yazılmasını ister.
         const source = element('a', 'link', t('Sesin kaynağı'));
@@ -431,7 +432,7 @@ function saveElement(formats, { first, onBusy = () => {} } = {}) {
     // Mesajın altında açılan türler ekranın dışında kalmasın.
     if (!options.hidden) options.scrollIntoView({ block: 'nearest' });
   });
-  for (const { type, make } of formats) {
+  for (const { type, ext = type, make } of formats) {
     const option = element('button', 'button outline small', type.toUpperCase());
     option.type = 'button';
     option.addEventListener('click', async () => {
@@ -442,7 +443,7 @@ function saveElement(formats, { first, onBusy = () => {} } = {}) {
       try {
         const link = element('a');
         link.href = URL.createObjectURL(await make());
-        link.download = `mehburai.${type}`;
+        link.download = `mehburai.${ext}`;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
         button.textContent = t('Kaydet');
