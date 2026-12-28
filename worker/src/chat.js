@@ -13,7 +13,6 @@ const STATUS = {
   video_limit: 429,
   video_site_limit: 429,
   unsafe: 422,
-  not_walker: 422,
   service: 502,
 };
 

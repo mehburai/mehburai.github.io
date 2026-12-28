@@ -10,6 +10,7 @@ const post = (body, headers = {}) =>
     body: JSON.stringify(body),
     headers: { 'CF-Connecting-IP': '1.2.3.4', ...headers },
   });
+const plan = (lines) => say(Object.entries({ EFFECT: 'NONE', LOOK: 'NONE', ...lines }).map(([name, value]) => `${name}: ${value}`).join('\n'));
 const say = (content) => ({ choices: [{ message: { content } }] });
 
 describe('handleVideo', () => {
@@ -25,7 +26,7 @@ describe('handleVideo', () => {
 
   beforeEach(() => {
     limiter = { consume: vi.fn().mockResolvedValue({ ok: true }), release: vi.fn().mockResolvedValue() };
-    replies = { plan: say('ANIMAL: a real red fox.\nPLACE: a sunlit forest'), animal: { image: '/9j/AAAA' }, scene: { image: '/9j/BBBB' }, '/9j/AAAA': say('YES'), '/9j/BBBB': say('YES') };
+    replies = { plan: plan({ BACKDROP: 'PLACE', SUBJECT: 'a real red fox.', MOVE: 'WALK', PLACE: 'a sunlit forest' }), animal: { image: '/9j/AAAA' }, scene: { image: '/9j/BBBB' }, '/9j/AAAA': say('YES'), '/9j/BBBB': say('YES') };
     forms = [];
     env = {
       AI: {
@@ -35,8 +36,12 @@ describe('handleVideo', () => {
             const { body, contentType } = input.multipart;
             const form = await new Response(body, { headers: { 'Content-Type': contentType } }).formData();
             forms.push(form);
-            key = form.get('input_image_0') ? 'animal' : 'scene';
-          } else if (Array.isArray(input.messages.at(-1).content)) key = input.messages.at(-1).content[1].image_url.url.split(',')[1];
+            key = form.get('input_image_0') || /flat pure/.test(form.get('prompt')) ? 'animal' : 'scene';
+          } else if (Array.isArray(input.messages.at(-1).content)) {
+            const [{ text }, picture] = input.messages.at(-1).content;
+            const asked = [['Give the box', 'wheels'], ['This picture', 'flows'], ['Toward which', 'facing']].find(([start]) => text.startsWith(start));
+            key = asked?.[1] ?? picture.image_url.url.split(',')[1];
+          }
           if (replies[key] instanceof Error) throw replies[key];
           return replies[key];
         }),
@@ -61,8 +66,7 @@ describe('handleVideo', () => {
     ['NO', 'unsafe'],
     ['', 'unsafe'],
     ['Elbette!', 'unsafe'],
-    ['ANIMAL: a real fox', 'unsafe'],
-    ['OTHER', 'not_walker'],
+    ['BACKDROP: PLACE\nSUBJECT: a real fox\nMOVE: WALK', 'unsafe'],
   ])('uygun olmayan istek çizilmez, video hakkı döner: %j', async (text, error) => {
     replies.plan = say(text);
     expect(await make()).toEqual([422, { error }]);
@@ -74,6 +78,52 @@ describe('handleVideo', () => {
     replies[picture] = say('NO');
     expect(await make()).toEqual([422, { error: 'unsafe' }]);
     expect(limiter.release).not.toHaveBeenCalled();
+  });
+
+  it('kara delik çizim istemez: video hakkı geri verilir', async () => {
+    replies.plan = plan({ BACKDROP: 'HOLE', SUBJECT: 'NONE', MOVE: 'NONE', PLACE: 'NONE' });
+    const film = { backdrop: 'hole', move: 'none', effect: 'none', look: 'none', flip: false, wheels: [], flows: [] };
+    expect(await make('kara delik')).toEqual([200, { film }]);
+    expect(env.AI.run).toHaveBeenCalledTimes(1);
+    expect(limiter.release.mock.calls).toEqual([[...limiter.consume.mock.calls[0].slice(0, 2), 'clip']]);
+  });
+
+  it('arabanın tekerleklerini ve baktığı yönü bulur', async () => {
+    replies.plan = plan({ BACKDROP: 'PLACE', SUBJECT: 'a red car', MOVE: 'DRIVE', PLACE: 'a wet road', EFFECT: 'RAIN' });
+    replies.wheels = say('[500, 200, 700, 300]');
+    replies.facing = say('LEFT');
+    const [status, { film, subject, place }] = await make('yağmurda araba');
+    expect([status, subject, place]).toEqual([200, '/9j/AAAA', '/9j/BBBB']);
+    expect(film).toMatchObject({ backdrop: 'place', move: 'drive', effect: 'rain', flip: true, flows: [] });
+    expect(film.wheels).toHaveLength(1);
+    expect(forms.find((form) => form.get('height') === '576').get('prompt')).toContain('pure green');
+    expect(limiter.release).not.toHaveBeenCalled();
+  });
+
+  it('manzaranın akan yerlerini bulur; hiçbiri yoksa havada tozlar uçuşur', async () => {
+    replies.plan = plan({ BACKDROP: 'PLACE', SUBJECT: 'NONE', MOVE: 'NONE', PLACE: 'a huge waterfall' });
+    replies.flows = say('water down [100, 100, 900, 500]');
+    expect((await make('şelale'))[1]).toEqual({
+      film: { backdrop: 'place', move: 'none', effect: 'none', look: 'none', flip: false, wheels: [], flows: [{ kind: 'water', toward: 'down', box: [0.1, 0.1, 0.9, 0.5] }] },
+      place: '/9j/BBBB',
+    });
+    replies.flows = say('NONE');
+    expect((await make('oda'))[1].film).toMatchObject({ effect: 'motes', flows: [] });
+  });
+
+  it('tekerlek ya da yön bulunamazsa film yine gönderilir', async () => {
+    replies.plan = plan({ BACKDROP: 'PLACE', SUBJECT: 'a red car', MOVE: 'DRIVE', PLACE: 'a road' });
+    replies.wheels = replies.facing = new Error('x');
+    expect(await make('araba')).toMatchObject([200, { film: { wheels: [], flip: false } }]);
+  });
+
+  it('yeşil şey mavi zeminde çizilir, yürüyen hayvan yeşil çizilmez', async () => {
+    replies.plan = plan({ BACKDROP: 'STARS', SUBJECT: 'a green alien', MOVE: 'FLOAT', PLACE: 'NONE' });
+    await make('yeşil uzaylı');
+    expect(forms[0].get('prompt')).toContain('pure deep blue');
+    replies.plan = plan({ BACKDROP: 'PLACE', SUBJECT: 'a green dinosaur', MOVE: 'WALK', PLACE: 'a jungle' });
+    await make('dinozor');
+    expect(forms.find((form) => form.get('input_image_0')).get('prompt')).toContain('golden brown dinosaur');
   });
 
   const flagged = () => new Error('3030: Input prompt contains NSFW content.');
@@ -117,5 +167,7 @@ it('deneme modunda hazır resimler döner, başka site kullanamaz', async () => 
   const { animal, scene } = await res.json();
   expect(animal).toMatch(/^\/9j\//);
   expect(scene).toMatch(/^\/9j\//);
+  const hole = await exports.default.fetch(post({ prompt: 'kara delik' }, { Origin: ORIGIN, 'CF-Connecting-IP': '5.6.7.8' }));
+  expect((await hole.json()).film.backdrop).toBe('hole');
   expect((await exports.default.fetch(post({ prompt: 'kedi' }, { Origin: 'https://baska.example' }))).status).toBe(403);
 });
