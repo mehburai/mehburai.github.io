@@ -5,9 +5,11 @@ import { createFilm } from './film.js';
 import { lang, setLang, t } from './i18n.js';
 import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
+import { imageFormats, songFormats, videoFormats } from './save.js';
 import { arrange, forgetSongs, songText, songUrl } from './song.js';
 import { createStore } from './storage.js';
-import { createWalk, recordWalk } from './walk.js';
+import { styleIn, STYLES, withStyle } from './styles.js';
+import { createWalk } from './walk.js';
 
 const COUNTER_FROM = MAX_MESSAGE - 200;
 // Tekrar denemenin işe yaramayacağı durumlar.
@@ -50,14 +52,16 @@ let file = null;
 let drawing = false;
 let singing = false;
 let filming = false;
+// Görselin ya da videonun seçilen türü (styles.js).
+let style = 'auto';
 // Okunmakta olan dosya; bu sırada başka seçim yapılırsa sonucu yok sayılır.
 let reading = null;
 let attachError = '';
 
 // --- Gönderme ---
 
-// draw: çizim isteği, sing: şarkı isteği, film: video isteği, image: eklenen fotoğraf (Blob), file: eklenen dosya { name, text }.
-function send(text, { draw, sing, film, image, file } = {}) {
+// draw: çizim isteği, sing: şarkı isteği, film: video isteği, style: çizimin ya da videonun türü, image: eklenen fotoğraf (Blob), file: eklenen dosya { name, text }.
+function send(text, { draw, sing, film, style, image, file } = {}) {
   const content = text.trim();
   if (!API_URL || active || !content || content.length > MAX_MESSAGE) return false;
   const chat = (currentId && store.get(currentId)) || store.create();
@@ -68,6 +72,9 @@ function send(text, { draw, sing, film, image, file } = {}) {
   if (draw) message.draw = true;
   if (sing) message.sing = true;
   if (film) message.video = true;
+  // Düğmeyle seçilmediyse tür yazıdan anlaşılır: "anime ejderha".
+  const kind = style === 'auto' ? styleIn(content) : style;
+  if ((draw || film) && kind !== 'auto') message.style = kind;
   if (image) images.put((message.image = crypto.randomUUID()), image);
   if (file) {
     message.file = { id: crypto.randomUUID(), name: file.name };
@@ -92,18 +99,18 @@ async function answer(chatId) {
   let code = null;
   const reply = { role: 'assistant' };
   const { messages: history } = store.get(chatId);
-  const { draw, sing, video, content: prompt } = history.at(-1);
+  const { draw, sing, video, style, content: prompt } = history.at(-1);
   try {
     if (draw) {
-      const picture = await drawImage({ prompt, signal: run.controller.signal });
+      const picture = await drawImage({ prompt, style, signal: run.controller.signal });
       Object.assign(reply, { content: prompt, draw: true, image: crypto.randomUUID() });
       if (store.get(chatId)) images.put(reply.image, picture);
     } else if (sing) {
       const song = await writeSong({ prompt, signal: run.controller.signal });
       Object.assign(reply, { content: songText(song), song: { id: crypto.randomUUID(), ...song } });
     } else if (video) {
-      const { film, pictures } = await makeVideo({ prompt, signal: run.controller.signal });
-      Object.assign(reply, { content: prompt, video: { film } });
+      const { film, pictures } = await makeVideo({ prompt, style, signal: run.controller.signal });
+      Object.assign(reply, { content: prompt, video: { film, style } });
       for (const [part, picture] of Object.entries(pictures)) {
         reply.video[part] = crypto.randomUUID();
         if (store.get(chatId)) images.put(reply.video[part], picture);
@@ -262,6 +269,7 @@ function renderComposer() {
   $('attached').hidden = !photo && !file && !drawing && !singing && !filming && !reading;
   $('attached-text').textContent = attachedText();
   $('photo-preview').hidden = !photo;
+  renderStyles();
   if (photo) $('photo-preview').src = photo.url;
   examples.forEach((button) => (button.disabled = !API_URL || elsewhere));
   $('counter').hidden = length < COUNTER_FROM;
@@ -277,6 +285,26 @@ function renderComposer() {
   const note = noteText(elsewhere).map((text) => t(text)).join(' ');
   // Aynı yazı yeniden yazılırsa ekran okuyucu her tuşta tekrar okur.
   if ($('note').textContent !== note) $('note').textContent = note;
+}
+
+// Tür düğmeleri bir kez kurulur; sonra yalnızca yazıları ve seçimi değişir.
+function renderStyles() {
+  const box = $('styles');
+  box.hidden = !drawing && !filming;
+  if (!box.childElementCount) {
+    for (const { id } of STYLES) {
+      const choice = Object.assign(element('input'), { type: 'radio', name: 'style', value: id });
+      choice.addEventListener('change', () => (style = id));
+      const label = element('label');
+      label.append(choice, element('span'));
+      box.append(label);
+    }
+  }
+  STYLES.forEach(({ id, name }, i) => {
+    const [choice, text] = box.children[i].children;
+    choice.checked = id === style;
+    text.textContent = t(name);
+  });
 }
 
 function attachedText() {
@@ -338,10 +366,7 @@ function imageElement(id, className, alt) {
     if (!url) return figure.replaceChildren(element('p', 'muted', t('Bu görsel artık tarayıcında yok.')));
     img.src = url;
     if (className !== 'picture') return;
-    const save = element('a', 'button outline small', t('Kaydet'));
-    save.href = url;
-    save.download = 'mehburai.jpg';
-    figure.append(save);
+    images.get(id).then((blob) => figure.append(saveElement(imageFormats(blob))));
   });
   return figure;
 }
@@ -361,7 +386,7 @@ function songElement(song) {
   figure.append(element('p', 'song-title', song.title), status, lyrics);
 
   songUrl(song).then(
-    ({ url, sung }) => {
+    ({ url, file, sung }) => {
       const audio = element('audio');
       audio.controls = true;
       audio.src = url;
@@ -372,12 +397,9 @@ function songElement(song) {
         rows.forEach((row, i) => row.classList.toggle('now', on && now >= lines[i].at && now < lines[i].end));
       };
       for (const name of ['timeupdate', 'seeked', 'ended']) audio.addEventListener(name, mark);
-      const save = element('a', 'button outline small', t('Kaydet'));
-      save.href = url;
-      save.download = 'mehburai.wav';
       status.replaceWith(audio);
       if (!sung) audio.after(element('p', 'muted', t('Ses indirilemedi, yalnızca çalgılar çalıyor.')));
-      figure.append(save);
+      figure.append(saveElement(songFormats(file)));
       if (sung) {
         // Ses kayıtlarının lisansı, kaynağın yazılmasını ister.
         const source = element('a', 'link', t('Sesin kaynağı'));
@@ -389,6 +411,53 @@ function songElement(song) {
     () => (status.textContent = t('Bu tarayıcı şarkıyı çalamadı. Sözleri aşağıda.')),
   );
   return figure;
+}
+
+// Kaydet düğmesi; basınca dosya türleri açılır. first: aynı sıradaki öteki düğme, onBusy: dosya hazırlanırken ne olacağı.
+function saveElement(formats, { first, onBusy = () => {} } = {}) {
+  const box = element('div', 'save');
+  const button = element('button', 'button outline small', t('Kaydet'));
+  button.type = 'button';
+  const options = element('div', 'formats');
+  options.setAttribute('role', 'group');
+  options.setAttribute('aria-label', t('Dosya türü'));
+  const open = (on) => {
+    options.hidden = !on;
+    button.setAttribute('aria-expanded', String(on));
+  };
+  open(false);
+  button.addEventListener('click', () => {
+    open(options.hidden);
+    // Mesajın altında açılan türler ekranın dışında kalmasın.
+    if (!options.hidden) options.scrollIntoView({ block: 'nearest' });
+  });
+  for (const { type, make } of formats) {
+    const option = element('button', 'button outline small', type.toUpperCase());
+    option.type = 'button';
+    option.addEventListener('click', async () => {
+      open(false);
+      button.disabled = true;
+      button.textContent = t('Kaydediliyor…');
+      onBusy(true);
+      try {
+        const link = element('a');
+        link.href = URL.createObjectURL(await make());
+        link.download = `mehburai.${type}`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+        button.textContent = t('Kaydet');
+      } catch {
+        button.textContent = t('Bu tarayıcı kaydedemedi.');
+      }
+      onBusy(false);
+      button.disabled = false;
+    });
+    options.append(option);
+  }
+  const row = element('div', 'actions');
+  row.append(...[first, button].filter(Boolean));
+  box.append(row, options);
+  return box;
 }
 
 // Videonun tarayıcıda saklanan resimlerinin kimlikleri. Yazılı istekte video yalnızca true'dur.
@@ -410,9 +479,12 @@ function videoElement(video, alt) {
     canvas.setAttribute('aria-label', alt);
     const pictures = await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
     const [subject, place] = [video.subject && pictures[0], video.place && pictures.at(-1)];
-    const show = video.film ? createFilm(canvas, video.film, { subject, place }) : createWalk(canvas, ...pictures);
+    const show = withStyle(canvas, video.style, pictures.length > 0, (target) =>
+      video.film ? createFilm(target, video.film, { subject, place }) : createWalk(target, ...pictures),
+    );
 
     let playing = false;
+    let saving = false;
     let seconds = 0;
     let last = 0;
     const step = (now) => {
@@ -424,7 +496,7 @@ function videoElement(video, alt) {
       last = now;
       // Ekranda görünmüyorsa çizilmez; kaydedilirken çizilir.
       const { top, bottom } = canvas.getBoundingClientRect();
-      if (save.disabled || (bottom > 0 && top < innerHeight)) show.draw(seconds);
+      if (saving || (bottom > 0 && top < innerHeight)) show.draw(seconds);
       requestAnimationFrame(step);
     };
     const toggle = element('button', 'button outline small');
@@ -438,29 +510,8 @@ function videoElement(video, alt) {
     };
     toggle.addEventListener('click', () => play(!playing));
 
-    const save = element('button', 'button outline small', t('Kaydet'));
-    save.type = 'button';
-    save.addEventListener('click', async () => {
-      save.disabled = toggle.disabled = true;
-      save.textContent = t('Kaydediliyor…');
-      play(true);
-      try {
-        const file = await recordWalk(canvas);
-        const link = element('a');
-        link.href = URL.createObjectURL(file);
-        link.download = `mehburai.${file.type.split('/')[1]}`;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-        save.textContent = t('Kaydet');
-      } catch {
-        save.textContent = t('Bu tarayıcı kaydedemedi.');
-      }
-      save.disabled = toggle.disabled = false;
-    });
-
-    const actions = element('div', 'actions');
-    actions.append(toggle, save);
-    status.replaceWith(canvas, actions);
+    const onBusy = (busy) => (saving = toggle.disabled = busy);
+    status.replaceWith(canvas, saveElement(videoFormats(canvas, { play, draw: show.draw }), { first: toggle, onBusy }));
     show.draw(0);
     toggle.textContent = t('Oynat');
     // Hareket istemeyen ziyaretçide kendiliğinden başlamaz.
@@ -561,6 +612,7 @@ function detach() {
   drawing = false;
   singing = false;
   filming = false;
+  style = 'auto';
   reading = null;
   attachError = '';
 }
@@ -617,7 +669,7 @@ function closeMenu() {
 
 function submit() {
   const text = input.value.trim() || (photo ? t('Bu fotoğrafta ne var?') : file ? t('Bu dosya ne? Kısaca anlat.') : '');
-  if (reading || !send(text, { draw: drawing, sing: singing, film: filming, image: photo?.blob, file })) return;
+  if (reading || !send(text, { draw: drawing, sing: singing, film: filming, style, image: photo?.blob, file })) return;
   detach();
   input.value = '';
   fitInput();

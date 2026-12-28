@@ -91,6 +91,16 @@ export const EN = {
     'Chat is opening very soon. You can download the app now.',
 
   // Fotoğraf, dosya, çizim ve şarkı
+  Tür: 'Style',
+  Otomatik: 'Automatic',
+  Sinematik: 'Cinematic',
+  Anime: 'Anime',
+  'Çizgi film': 'Cartoon',
+  '3D animasyon': '3D animation',
+  Suluboya: 'Watercolor',
+  Piksel: 'Pixel',
+  'Eski film': 'Old film',
+  'Dosya türü': 'File type',
   'Okunuyor…': 'Reading…',
   'Fotoğraf eklendi': 'Photo added',
   'Ne çizeyim?': 'What should I draw?',

@@ -305,6 +305,7 @@ summary::after {
 /* Üst çubuk */
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
@@ -540,9 +541,19 @@ summary::after {
   border-radius: 1rem;
   background: var(--card);
 }
-.video .actions {
-  display: flex;
+/* Kaydet düğmesi ve altında açılan dosya türleri. */
+.save {
+  display: grid;
   gap: 0.6rem;
+}
+.save .actions,
+.formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.formats .button {
+  color: var(--accent);
 }
 /* Şarkı: çalar ve sözleri. Söylenen satır parlar. */
 .song {
@@ -745,6 +756,45 @@ textarea::placeholder {
 .attached .icon-button {
   margin-left: auto;
   color: var(--muted);
+}
+/* Görselin ve videonun türü: yana kayan düğmeler. */
+.styles {
+  position: relative;
+  display: flex;
+  flex-basis: 100%;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.2rem 0.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.styles label {
+  position: relative;
+  flex: none;
+  cursor: pointer;
+}
+.styles input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.styles span {
+  display: block;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--trace);
+  border-radius: 99rem;
+  font-size: 0.875rem;
+}
+.styles input:checked + span {
+  border-color: var(--accent);
+  background: rgb(0 240 255 / 0.14);
+  color: var(--accent);
+}
+.styles input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .plus {
   color: var(--accent);

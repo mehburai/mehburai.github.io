@@ -398,7 +398,8 @@ export function songUrl(song) {
     // Birden çok şarkı varsa sırayla hazırlanır, telefonun belleği dolmasın.
     const made = queue.then(async () => {
       const voice = await loadVoice();
-      return { url: URL.createObjectURL(await renderSong(song, voice)), sung: Boolean(voice) };
+      const file = await renderSong(song, voice);
+      return { url: URL.createObjectURL(file), file, sung: Boolean(voice) };
     });
     urls.set(song.id, made);
     queue = made.catch(() => urls.delete(song.id));
