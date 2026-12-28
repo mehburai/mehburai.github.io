@@ -479,9 +479,11 @@ function videoElement(video, alt) {
     canvas.setAttribute('aria-label', alt);
     const pictures = await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
     const [subject, place] = [video.subject && pictures[0], video.place && pictures.at(-1)];
-    const show = withStyle(canvas, video.style, pictures.length > 0, (target) =>
-      video.film ? createFilm(target, video.film, { subject, place }) : createWalk(target, ...pictures),
-    );
+    const make = (target, steady) =>
+      withStyle(target, video.style, pictures.length > 0, (inner) =>
+        video.film ? createFilm(inner, video.film, { subject, place, steady }) : createWalk(inner, ...pictures),
+      );
+    const show = make(canvas);
 
     let playing = false;
     let saving = false;
@@ -511,7 +513,7 @@ function videoElement(video, alt) {
     toggle.addEventListener('click', () => play(!playing));
 
     const onBusy = (busy) => (saving = toggle.disabled = busy);
-    status.replaceWith(canvas, saveElement(videoFormats(canvas, { play, draw: show.draw }), { first: toggle, onBusy }));
+    status.replaceWith(canvas, saveElement(videoFormats(canvas, { play, make }), { first: toggle, onBusy }));
     show.draw(0);
     toggle.textContent = t('Oynat');
     // Hareket istemeyen ziyaretçide kendiliğinden başlamaz.

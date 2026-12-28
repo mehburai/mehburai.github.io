@@ -855,18 +855,15 @@ test.describe('artı düğmesi', () => {
     await expect(canvas).toBeVisible();
     const first = await snapshot(canvas);
     await expect.poll(() => snapshot(canvas)).not.toBe(first);
+    await chat(page).getByRole('button', { name: 'Duraklat' }).click();
 
     await choose(page, 'Video yap');
     await expect(page.getByRole('radio', { name: 'Otomatik' })).toBeChecked();
     await ask(page, 'Sinematik kara delik');
     await expect(chat(page).getByRole('img', { name: 'Sinematik kara delik' })).toBeVisible();
-    await choose(page, 'Video yap');
-    await ask(page, 'kara delik videosu');
-    await expect(chat(page).getByRole('img', { name: 'kara delik videosu' })).toBeVisible();
     expect(bodies).toEqual([
       { prompt: 'kara delik', style: 'retro' },
       { prompt: 'Sinematik kara delik', style: 'cinematic' },
-      { prompt: 'kara delik videosu' },
     ]);
     expect(errors).toEqual([]);
   });

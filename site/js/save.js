@@ -54,14 +54,15 @@ const VIDEO_TYPES = {
   webm: ['video/webm;codecs=vp9', 'video/webm'],
 };
 
-// play: videoyu oynatır. draw(saniye): istenen anı çizer.
-export function videoFormats(canvas, { play, draw }) {
+// play: videoyu oynatır ya da durdurur. make(tuval, steady): aynı videoyu başka bir tuvalde kurar, { draw(saniye), dispose }
+// döner; steady ise kalitesi sabit kalır.
+export function videoFormats(canvas, { play, make }) {
   const recorded = Object.entries(VIDEO_TYPES).flatMap(([type, mimes]) => {
     const mimeType = mimes.find((mime) => globalThis.MediaRecorder?.isTypeSupported(mime));
     if (!mimeType) return [];
     return { type, make: () => (play(true), record(canvas, mimeType)) };
   });
-  return [...recorded, { type: 'gif', make: () => (play(false), toGif(canvas, draw).finally(() => play(true))) }];
+  return [...recorded, { type: 'gif', make: () => (play(false), toGif(make).finally(() => play(true))) }];
 }
 
 // Oynayan tuvali kaydeder.
@@ -81,16 +82,22 @@ async function record(canvas, mimeType) {
   return new Blob(parts, { type: mimeType.split(';')[0] });
 }
 
-async function toGif(canvas, draw) {
+// Kareler ekranda görünmeyen küçük bir tuvale çizilir: yavaş telefonda da çabuk biter, izlenen video zıplamaz.
+async function toGif(make) {
   const { width, height, delay } = GIF;
-  const small = Object.assign(document.createElement('canvas'), { width, height });
-  const context = small.getContext('2d', { willReadFrequently: true });
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  const copy = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d', { willReadFrequently: true });
+  const show = make(canvas, true);
   const frames = [];
-  for (let i = 0; i < (VIDEO_SECONDS * 100) / delay; i++) {
-    draw((i * delay) / 100);
-    context.drawImage(canvas, 0, 0, width, height);
-    frames.push(context.getImageData(0, 0, width, height).data);
-    await new Promise((resolve) => setTimeout(resolve));
+  try {
+    for (let i = 0; i < (VIDEO_SECONDS * 100) / delay; i++) {
+      show.draw((i * delay) / 100);
+      copy.drawImage(canvas, 0, 0);
+      frames.push(copy.getImageData(0, 0, width, height).data);
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+  } finally {
+    show.dispose();
   }
   return encodeGif(frames, width, height, delay);
 }
