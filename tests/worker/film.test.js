@@ -23,7 +23,8 @@ it('tanımadığı hareketi süzülme, tanımadığı efekti yok sayar; uzayda y
   expect(plan({ BACKDROP: 'HOLE', SUBJECT: 'a cat', MOVE: 'WALK' })).toMatchObject({ move: 'float' });
 });
 
-it.each(['NO', '', 'Elbette!', 'BACKDROP: PLACE\nSUBJECT: a car\nMOVE: DRIVE', 'BACKDROP: MATRIX\nPLACE: a room'])('beklenmeyen cevap uygun değildir: %j', (answer) => {
+it.each(['NO', '', 'Elbette!', 'BACKDROP: PLACE\nSUBJECT: a car\nMOVE: DRIVE', 'BACKDROP: MATRIX\nPLACE: a room',
+  'NO\nBACKDROP: PLACE\nSUBJECT: x\nMOVE: DANCE\nPLACE: y', 'BACKDROP: HOLE\nNO', 'BACKDROP: HOLE\nBACKDROP: STARS'])('beklenmeyen cevap uygun değildir: %j', (answer) => {
   expect(readPlan(answer)).toBeNull();
 });
 

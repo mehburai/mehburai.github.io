@@ -10,10 +10,15 @@ const known = (list, value, other = 'none') => (list.includes(value?.toLowerCase
 
 // { backdrop, subject, move, place, effect, look } ya da cevap beklenen biçimde değilse null döner.
 export function readPlan(answer) {
-  const line = (name) => {
-    const value = new RegExp(`^${name}:[ \\t]*(\\S.*)$`, 'im').exec(answer)?.[1].trim().replace(/\.$/, '');
-    return !value || /^none$/i.test(value) ? null : value;
-  };
+  // Her satır beklenen alanlardan biri olmalı ve bir kez geçmeli. Yoksa "NO" deyip altına plan da yazan
+  // bir cevap uygun sayılırdı.
+  const fields = {};
+  for (const row of answer.trim().split(/\s*\n\s*/)) {
+    const [, name, value] = /^(BACKDROP|SUBJECT|MOVE|PLACE|EFFECT|LOOK):[ \t]*(.*)$/i.exec(row) ?? [];
+    if (!name || name.toUpperCase() in fields) return null;
+    fields[name.toUpperCase()] = value.trim().replace(/\.$/, '');
+  }
+  const line = (name) => (!fields[name] || /^none$/i.test(fields[name]) ? null : fields[name]);
   const backdrop = known(BACKDROPS, line('BACKDROP'), null);
   if (!backdrop) return null;
   const subject = line('SUBJECT');
