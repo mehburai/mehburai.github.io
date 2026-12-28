@@ -112,14 +112,27 @@ birimi). Model fiyatı: 1 milyon giriş token'ı 9.091, çıkış 27.273 neuron.
 | Bir mesajın uzunluğu | 1.000 karakter |
 | Modele giden toplam geçmiş | son 6.000 karakter |
 | Bir cevabın uzunluğu | 500 token |
-| Kişi başı günlük mesaj | 60 |
-| Tüm site günlük mesaj | 600 |
+| Kişi başı günlük hak | 8.000 neuron |
+| Bütün sitenin günlük hakkı | 10.000 neuron (Cloudflare'in tavanı) |
 
 Hesap: en uzun mesajlaşma yaklaşık 2.000 giriş + 500 çıkış token'ı, yani 32
 neuron eder. Ölçüm (2026-12-27, gerçek model): sıradan mesaj 2-11, geçmişi dolu uzun
-mesaj 26 neuron. İlk sınırlar (20 ve 300) en kötü duruma göreydi ve gereksiz sıkı
-kaldı; bir mesaj artık 16 neuron sayılır (600 × 16 = 9.600). Herkes çok uzun yazarsa
-ücretsiz hak erken biter; o zaman da para kesilmez, "Site bugünlük doldu" yazar.
+mesaj 26 neuron. Mesaj, görsel ve video için ayrı sınır yoktur; hepsi kişinin payından
+yaklaşık tutarı kadar düşer:
+
+| İş | Neuron | Pay yalnız buna harcanırsa |
+|---|---|---|
+| Kısa mesaj | 8 | 1.000 |
+| Geçmişi dolu uzun mesaj | 26 | 307 |
+| Fotoğraflı mesaj | 18 ve üstü | 444 |
+| Şarkı | 35 | 228 |
+| Görsel | 115 | 69 |
+| Video | 245 | 32 |
+| Kara delik ya da yıldız videosu | 0 | sınırsız |
+
+Bütün sitenin tavanını site saymaz, Cloudflare uygular: hak bitince para kesilmez, istek
+reddedilir ve "Site bugünlük doldu" yazar. Kişi payının tavandan 2.000 az olması, biri payını
+bitirse de başkalarının yazabilmesi içindir.
 
 - Sayaçlar 00.00 UTC'de (Türkiye saatiyle 03.00) sıfırlanır.
 - Kişi, IP adresinin günlük değişen gizli karışımıyla (hash) ayırt edilir. IP'nin
@@ -148,10 +161,9 @@ bir daha sorulur. Gerçek kişiler çizilmez.
 
 | Sınır | Değer |
 |---|---|
-| Kişi başı günlük görsel | 5 (60 mesajın içinden) |
-| Bir görselin site hakkından düşen payı | 7 mesaj (112 neuron; ölçülen yaklaşık 110) |
+| Bir görselin haktan düşen payı | 115 neuron (ölçülen yaklaşık 110) |
 | Reddedilen çizim isteği | 1 mesaj |
-| Dosyalı mesajın site hakkından düşen payı | 2 mesaj (32 neuron; ölçülen en çok 35) |
+| Dosyalı mesajın haktan düşen payı | uzunluğuna göre 32 neuron ve üstü (ölçülen en çok 35) |
 
 Görseller ve dosya yazıları sunucuda saklanmaz; ziyaretçinin tarayıcısında (IndexedDB) durur, sohbet silinince silinir.
 
@@ -163,9 +175,7 @@ yürür (dinozor, ejderha gibi hayali olanlar da). Yeşil hayvan altın kahve ç
 
 | Sınır | Değer |
 |---|---|
-| Kişi başı günlük video | 1 (60 mesajın içinden) |
-| Bütün sitede günlük video | 5 |
-| Bir videonun site hakkından düşen payı | 15 mesaj (yaklaşık 235 neuron) |
+| Bir videonun haktan düşen payı | 245 neuron |
 | Reddedilen video isteği | 1 mesaj |
 
 ## Dil (v1.1.0)
@@ -177,9 +187,8 @@ yazılırsa o dilde cevap verir. Windows uygulaması yalnızca Türkçe olduğu 
 
 | Durum | Ziyaretçinin gördüğü |
 |---|---|
-| Kişisel hak bitti | "Bugünlük 60 mesajın bitti. Yarın gel ya da uygulamayı indir." |
+| Kişisel hak bitti | "Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir." |
 | Site hakkı bitti | "Site bugünlük doldu. Yarın gel ya da uygulamayı indir." |
-| Görsel hakkı bitti | "Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin." |
 | Uygun olmayan çizim isteği | "Bunu çizemem. Başka bir şey dene." |
 | Mesaj çok uzun | Gönderilmez, karakter sayısı gösterilir |
 | İnternet yok / servis hatası | "Cevap alınamadı" ve "Tekrar dene" düğmesi; mesaj kaybolmaz |

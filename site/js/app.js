@@ -12,11 +12,8 @@ import { createWalk, recordWalk } from './walk.js';
 const COUNTER_FROM = MAX_MESSAGE - 200;
 // Tekrar denemenin işe yaramayacağı durumlar.
 const FINAL = {
-  user_limit: 'Bugünlük 60 mesajın bitti. Yarın gel ya da uygulamayı indir.',
+  user_limit: 'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.',
   site_limit: 'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.',
-  image_limit: 'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.',
-  video_limit: 'Bugünlük video hakkın bitti. Yarın yine yapabilirsin, sohbete devam edebilirsin.',
-  video_site_limit: 'Site bugün yapabileceği videoları bitirdi. Yarın yine dene, sohbete devam edebilirsin.',
   unsafe: 'Bunu çizemem. Başka bir şey dene.',
   unsafe_song: 'Bunun şarkısını yapamam. Başka bir şey dene.',
   unsafe_video: 'Bunun videosunu yapamam. Başka bir şey dene.',
@@ -308,9 +305,9 @@ function noteText(elsewhere) {
     const privacy = 'İçindeki yazı internetteki bir servise gider, özel bilgi olmasın.';
     return file.cut ? ['Dosya uzun, yalnızca başı okundu.', privacy] : [privacy];
   }
-  if (drawing) return ['Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.'];
-  if (singing) return ['Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Bir mesaj hakkı sayılır.'];
-  if (filming) return ['Günde 1 video yapabilirsin. Kara delik videosu bu haktan düşmez.'];
+  if (drawing) return ['Yapay zeka bazen yanlış çizer. Bir görsel yaklaşık 14 mesajlık hak kullanır.'];
+  if (singing) return ['Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Yaklaşık 4 mesajlık hak kullanır.'];
+  if (filming) return ['Bir video yaklaşık 30 mesajlık hak kullanır. Kara delik videosu haktan düşmez.'];
   return ['Mesajların internetteki bir servise gider, özel bilgi yazma.'];
 }
 

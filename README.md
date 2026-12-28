@@ -36,6 +36,12 @@ kopyası da yenilenir (yenilenmezse testler uyarır):
 cp node_modules/pdfjs-dist/legacy/build/pdf.min.mjs node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs site/vendor/pdfjs/
 ```
 
+## Günlük hak
+
+Cloudflare bütün siteye günde 10.000 neuron verir (yapay zeka kullanım birimi); 03.00'te (Türkiye) yenilenir. Hak
+bitince para kesilmez, site "bugünlük doldu" der. Bir kişi en çok 8.000 neuron kullanabilir ve onu istediği gibi
+harcar: yaklaşık 1000 kısa mesaj, 65 görsel ya da 30 video. Her işin tutarı `worker/src/limiter.js` içindedir.
+
 ## Şarkılar
 
 API yalnızca sözleri ve notaları gönderir (`worker/src/song.js`). Çalgıları tarayıcı üretir (`site/js/song.js`), sözleri
@@ -54,7 +60,8 @@ Hazır video modeli kullanılmaz (ücretsiz olanı yok); resimler bir kez çizil
 plana çevirir (`worker/src/film.js`): arkada ne var, önde ne var, nasıl hareket ediyor, hangi efekt var. Sonra
 `site/js/film.js` planı oynatır:
 
-- **Uzay** (`site/js/space.js`): Kara delik ve yıldızlar formülle çizilir, video hakkından düşmez. Işığın kara delik
+- **Uzay** (`site/js/space.js`): Kara delik ve yıldızlar formülle çizilir. Yalnızca onlar istenirse
+  (`readyPlan`) yapay zekaya sorulmaz: haktan düşmez, site doluyken de çalışır. Işığın kara delik
   yanında nasıl büküldüğü bir kez hesaplanıp tabloda tutulur. Gezegenin haritası küreye sarılır, galaksi döndürülür.
 - **Öndeki şey**: Düz yeşil zeminde çizilir (yeşil şeyler mavi zeminde), zemini silinir ve `MOVES` listesindeki
   hareketlerden biriyle oynatılır. Tekerleklerin yerini ve şeyin hangi yöne baktığını yapay zeka resme bakarak söyler.

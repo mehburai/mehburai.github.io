@@ -80,10 +80,18 @@ describe('handleVideo', () => {
     expect(limiter.release).not.toHaveBeenCalled();
   });
 
-  it('kara delik çizim istemez: video hakkı geri verilir', async () => {
+  it.each(['kara delik videosu yap', 'yıldızlar'])('hazır videoda yapay zekaya ve hakka dokunulmaz: %s', async (prompt) => {
+    limiter.consume.mockResolvedValue({ ok: false, error: 'user_limit' });
+    const [status, { film }] = await make(prompt);
+    expect([status, film.move, film.flip, film.wheels, film.flows]).toEqual([200, 'none', false, [], []]);
+    expect(env.AI.run).not.toHaveBeenCalled();
+    expect(limiter.consume).not.toHaveBeenCalled();
+  });
+
+  it('başka sözlerle istenen kara delik de çizim istemez: video hakkı geri verilir', async () => {
     replies.plan = plan({ BACKDROP: 'HOLE', SUBJECT: 'NONE', MOVE: 'NONE', PLACE: 'NONE' });
     const film = { backdrop: 'hole', move: 'none', effect: 'none', look: 'none', flip: false, wheels: [], flows: [] };
-    expect(await make('kara delik')).toEqual([200, { film }]);
+    expect(await make('yıldız yutan kara delik')).toEqual([200, { film }]);
     expect(env.AI.run).toHaveBeenCalledTimes(1);
     expect(limiter.release.mock.calls).toEqual([[...limiter.consume.mock.calls[0].slice(0, 2), 'clip']]);
   });
@@ -146,9 +154,9 @@ describe('handleVideo', () => {
     expect(limiter.release.mock.calls).toEqual([limiter.consume.mock.calls[0]]);
   });
 
-  it('video hakkı bittiyse model çağrılmaz', async () => {
-    limiter.consume.mockResolvedValue({ ok: false, error: 'video_limit' });
-    expect(await make()).toEqual([429, { error: 'video_limit' }]);
+  it('hak bittiyse model çağrılmaz', async () => {
+    limiter.consume.mockResolvedValue({ ok: false, error: 'user_limit' });
+    expect(await make()).toEqual([429, { error: 'user_limit' }]);
     expect(env.AI.run).not.toHaveBeenCalled();
   });
 

@@ -53,7 +53,11 @@ describe('handleChat', () => {
     const [, tag] = /^bu ne\?\n\n<(dosya-[\da-f-]{36}) ad="a b\.txt">\nbir<\/dosya>iki\n<\/\1>$/.exec(first);
     // Kapanış her istekte değişir, dosyanın içine önceden yazılamaz.
     expect(second).not.toContain(tag);
-    expect(limiter.consume.mock.calls[0][2]).toBe('file');
+  });
+
+  it('dosyanın uzunluğu da haktan düşer', async () => {
+    await handleChat(post([{ ...u('bu ne?'), file: { name: 'a.txt', text: 'a'.repeat(3300) } }]), env);
+    expect(limiter.consume.mock.calls[0][2]).toBe(18);
   });
 
   it('modelin akışını değiştirmeden geçirir', async () => {

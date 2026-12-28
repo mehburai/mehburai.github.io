@@ -52,7 +52,8 @@ export const EN = {
   Gerekir: 'Needed',
   'İnternetsiz de çalışır': 'Works offline too',
   'Mesaj sınırı': 'Message limit',
-  'Günde 60 mesaj, 5’i görsel olabilir': '60 messages a day, up to 5 of them images',
+  'Günde yaklaşık 1000 kısa mesaj, 65 görsel ya da 30 video; hakkı bütün site paylaşır':
+    'About 1000 short messages, 65 images or 30 videos a day, shared by the whole site',
   'Sınır yok': 'No limit',
   'Bilgisayarı kontrol': 'Computer control',
   Yapamaz: 'No',
@@ -64,18 +65,12 @@ export const EN = {
   Vazgeç: 'Cancel',
 
   // Sohbet
-  'Bugünlük 60 mesajın bitti. Yarın gel ya da uygulamayı indir.':
-    'You’ve used your 60 messages for today. Come back tomorrow or download the app.',
+  'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.':
+    'You’ve used up your share for today. Come back tomorrow or download the app.',
   'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.':
     'The site is full for today. Come back tomorrow or download the app.',
-  'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.':
-    'You’ve used your 5 images for today. You can keep chatting.',
   'Bunu çizemem. Başka bir şey dene.': 'I can’t draw that. Try something else.',
   'Bunun videosunu yapamam. Başka bir şey dene.': 'I can’t make a video of that. Try something else.',
-  'Bugünlük video hakkın bitti. Yarın yine yapabilirsin, sohbete devam edebilirsin.':
-    'You’ve used your video for today. Come back tomorrow; you can keep chatting.',
-  'Site bugün yapabileceği videoları bitirdi. Yarın yine dene, sohbete devam edebilirsin.':
-    'The site has made all its videos for today. Try again tomorrow; you can keep chatting.',
   'Bunun şarkısını yapamam. Başka bir şey dene.': 'I can’t make a song about that. Try something else.',
   '“{0}” sohbetini sil': 'Delete chat “{0}”',
   '“{0}” sohbeti silinsin mi?': 'Delete the chat “{0}”?',
@@ -108,12 +103,12 @@ export const EN = {
   'Dosya uzun, yalnızca başı okundu.': 'The file is long, so only the beginning was read.',
   'İçindeki yazı internetteki bir servise gider, özel bilgi olmasın.':
     'Its text goes to an online service, so it shouldn’t contain private information.',
-  'Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.':
-    'You can create 5 images a day. AI sometimes draws things wrong.',
-  'Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Bir mesaj hakkı sayılır.':
-    'AI writes the lyrics and the tune, your browser plays the instruments. It counts as one message.',
-  'Günde 1 video yapabilirsin. Kara delik videosu bu haktan düşmez.':
-    'You can make 1 video a day. Black hole videos don’t count.',
+  'Yapay zeka bazen yanlış çizer. Bir görsel yaklaşık 14 mesajlık hak kullanır.':
+    'AI sometimes draws things wrong. An image uses about as much as 14 messages.',
+  'Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Yaklaşık 4 mesajlık hak kullanır.':
+    'AI writes the lyrics and the tune, your browser plays the instruments. It uses about as much as 4 messages.',
+  'Bir video yaklaşık 30 mesajlık hak kullanır. Kara delik videosu haktan düşmez.':
+    'A video uses about as much as 30 messages. Black hole videos are free.',
   'Video hazırlanıyor…': 'Preparing the video…',
   'Bu video açılamadı.': 'This video couldn’t be opened.',
   Duraklat: 'Pause',

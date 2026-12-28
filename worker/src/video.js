@@ -1,4 +1,5 @@
 import { errorResponse, readJson, TOO_LONG, withLimit } from './chat.js';
+import { readyPlan } from './film.js';
 import { isFlagged } from './image.js';
 import { drawAnimal, drawBackdrop, drawSubject, facesLeft, findFlows, findWheels, isSuitable, planVideo } from './model.js';
 import { parseMessages } from './validate.js';
@@ -12,6 +13,9 @@ export async function handleVideo(request, env) {
   const parsed = parseMessages({ messages: [{ role: 'user', content: body?.prompt }] });
   if (!parsed.ok) return errorResponse(parsed.error);
 
+  const ready = readyPlan(parsed.messages[0].content);
+  if (ready) return send({ film: filmOf(ready) });
+
   return withLimit(request, env, 'video', async (release) => {
     // Çizim yapılmadıysa video hakkı geri verilir, mesaj hakkı verilmez.
     const refuse = async (error) => {
@@ -20,7 +24,7 @@ export async function handleVideo(request, env) {
     };
     const plan = await planVideo(env, parsed.messages[0].content);
     if (!plan) return refuse('unsafe');
-    const { backdrop, subject, move, place, look } = plan;
+    const { backdrop, subject, move, place } = plan;
     const walks = move === 'walk';
 
     const drawings = await Promise.allSettled([
@@ -34,7 +38,7 @@ export async function handleVideo(request, env) {
       return drawings.some(({ value }) => value) ? errorResponse('unsafe') : refuse('unsafe');
     }
     const [front, back] = drawings.map(({ value }) => value);
-    // Kara deliği ve yıldızları tarayıcı kendisi çizer.
+    // Önünde bir şey olmayan kara deliği ve yıldızları tarayıcı kendisi çizer.
     if (!front && !back) await release('clip');
 
     // Tekerlek, yön ya da akan yer bulunamazsa film onlarsız oynar.
@@ -47,11 +51,16 @@ export async function handleVideo(request, env) {
     ]);
     if (verdicts.includes(false)) return errorResponse('unsafe');
 
-    const headers = { 'Cache-Control': 'no-store' };
-    if (walks) return Response.json({ animal: front, scene: back }, { headers });
+    if (walks) return send({ animal: front, scene: back });
     // Hiçbir şeyin kıpırdamadığı bir yerde ışıkta uçuşan tozlar görünür.
     const still = backdrop === 'place' && !subject && !flows.length && plan.effect === 'none';
-    const film = { backdrop, move, effect: still ? 'motes' : plan.effect, look, flip, wheels, flows };
-    return Response.json({ film, subject: front ?? undefined, place: back ?? undefined }, { headers });
+    const film = filmOf({ ...plan, effect: still ? 'motes' : plan.effect }, { flip, wheels, flows });
+    return send({ film, subject: front ?? undefined, place: back ?? undefined });
   });
 }
+
+const send = (body) => Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
+
+// Tarayıcının oynattığı plan (site/js/film.js).
+const filmOf = ({ backdrop, move, effect, look }, { flip = false, wheels = [], flows = [] } = {}) =>
+  ({ backdrop, move, effect, look, flip, wheels, flows });

@@ -68,3 +68,4 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - ✅ Video: dört ayaklı hayvan gerçekten yürür (`feature/walking-video`)
 - ✅ Şarkının sözlerini söyleyen ses (`feature/singing-voice`)
 - ✅ Her konuda video: uzay, araçlar, doğa (`feature/any-video`)
+- ✅ Ücretsiz hakkın tamamını kullanan günlük sınırlar (`feature/full-allowance`)

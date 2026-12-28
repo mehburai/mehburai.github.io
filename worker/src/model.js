@@ -112,7 +112,6 @@ async function paint(env, prompt, width, height, reference) {
 // Video isteğini denetler ve planlar (bkz. film.js); uygun değilse null. Beklenmeyen cevap da "uygun değil" sayılır.
 export async function planVideo(env, prompt) {
   if (env.MOCK_AI === 'true') {
-    if (/kara delik|black hole/i.test(prompt)) return readPlan('BACKDROP: HOLE');
     return readPlan(`BACKDROP: PLACE\nSUBJECT: ${prompt}\nMOVE: WALK\nPLACE: ${prompt}`);
   }
   const answer = await ask(env, 220, [

@@ -1,55 +1,44 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { beforeEach, expect, it } from 'vitest';
-import { clientKey } from '../../worker/src/limiter.js';
+import { chatCost, clientKey } from '../../worker/src/limiter.js';
 
 const DAY1 = Date.UTC(2026, 11, 27, 12);
 const DAY2 = Date.UTC(2026, 11, 28, 0, 0, 1);
+
+// Payı bitirir: 8.000 neuron, 1.000 mesaj eder.
+const spend = (ip, day) => Promise.all(Array.from({ length: 1000 }, () => s.consume(ip, day)));
+const spent = () =>
+  runInDurableObject(s, (_, state) => state.storage.sql.exec('SELECT count FROM usage').toArray().map((row) => row.count));
 
 let s;
 beforeEach(() => {
   s = env.LIMITER.getByName(crypto.randomUUID());
 });
 
-it('61. mesajı reddeder, ertesi gün yeniden açar', async () => {
-  for (let i = 0; i < 60; i++) expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: true });
+it('aynı anda gelen istekler bir kişinin payını aşamaz, ertesi gün yeniden açılır', async () => {
+  const results = await Promise.all(Array.from({ length: 1010 }, () => s.consume('1.2.3.4', DAY1)));
+  expect(results.filter((r) => r.ok)).toHaveLength(1000);
   expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: false, error: 'user_limit' });
+  expect(await spent()).toEqual([8000]);
   expect(await s.consume('5.6.7.8', DAY1)).toEqual({ ok: true });
   expect(await s.consume('1.2.3.4', DAY2)).toEqual({ ok: true });
 });
 
-it('sitenin 601. mesajını reddeder', async () => {
-  for (let i = 0; i < 600; i++) expect(await s.consume(`10.0.${i >> 4}.1`, DAY1)).toEqual({ ok: true });
-  expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: false, error: 'site_limit' });
-});
-
-it('reddedilen istek site sayacını artırmaz', async () => {
-  for (let i = 0; i < 65; i++) await s.consume('1.2.3.4', DAY1);
-  await runInDurableObject(s, (_, state) => {
-    const { count } = state.storage.sql.exec("SELECT count FROM usage WHERE key = 'site'").one();
-    expect(count).toBe(60);
-  });
-});
-
-it('aynı anda gelen istekler sınırı aşamaz', async () => {
-  const results = await Promise.all(Array.from({ length: 70 }, () => s.consume('1.2.3.4', DAY1)));
-  expect(results.filter((r) => r.ok)).toHaveLength(60);
-});
-
 it('release hakkı geri verir', async () => {
-  for (let i = 0; i < 60; i++) await s.consume('1.2.3.4', DAY1);
+  await spend('1.2.3.4', DAY1);
   await s.release('1.2.3.4', DAY1);
   expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: true });
 });
 
 it('dünden kalan release bugünün sayacına dokunmaz', async () => {
-  for (let i = 0; i < 60; i++) await s.consume('1.2.3.4', DAY2);
+  await spend('1.2.3.4', DAY2);
   await s.release('1.2.3.4', DAY1);
   expect(await s.consume('1.2.3.4', DAY2)).toEqual({ ok: false, error: 'user_limit' });
 });
 
 it('gece yarısı geç gelen dünkü istek bugünün sayacını sıfırlamaz', async () => {
-  for (let i = 0; i < 60; i++) await s.consume('1.2.3.4', DAY2);
+  await spend('1.2.3.4', DAY2);
   expect(await s.consume('5.6.7.8', DAY1)).toEqual({ ok: true });
   expect(await s.consume('1.2.3.4', DAY2)).toEqual({ ok: false, error: 'user_limit' });
 });
@@ -73,63 +62,36 @@ it('IP saklanmaz, dünün kaydı silinir', async () => {
   });
 });
 
-it('günde 5 görsel çizilir, sonra sohbet sürer', async () => {
-  for (let i = 0; i < 5; i++) expect(await s.consume('1.2.3.4', DAY1, 'image')).toEqual({ ok: true });
-  expect(await s.consume('1.2.3.4', DAY1, 'image')).toEqual({ ok: false, error: 'image_limit' });
-  expect(await s.consume('5.6.7.8', DAY1, 'image')).toEqual({ ok: true });
-  // 5 görsel 60 mesajın 5'ini kullandı.
-  for (let i = 0; i < 55; i++) expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: true });
-  expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: false, error: 'user_limit' });
-  expect(await s.consume('1.2.3.4', DAY2, 'image')).toEqual({ ok: true });
-});
-
-it('bir görsel sitenin hakkından 7 mesajlık yer tutar', async () => {
-  for (let i = 0; i < 85; i++) expect(await s.consume(`10.0.${i}.1`, DAY1, 'image')).toEqual({ ok: true });
-  for (let i = 0; i < 5; i++) expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: true });
-  expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: false, error: 'site_limit' });
-});
-
-it('sitede 7 mesajlık yer kalmadıysa görsel çizilmez, mesaj gider', async () => {
-  for (let i = 0; i < 594; i++) await s.consume(`10.0.${i >> 4}.1`, DAY1);
-  expect(await s.consume('9.9.9.9', DAY1, 'image')).toEqual({ ok: false, error: 'site_limit' });
-  expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: true });
-});
-
-it('reddedilen istekte görsel hakkı döner, mesaj hakkı dönmez', async () => {
-  for (let i = 0; i < 60; i++) {
-    expect(await s.consume('1.2.3.4', DAY1, 'image')).toEqual({ ok: true });
-    await s.release('1.2.3.4', DAY1, 'picture');
-  }
-  expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: false, error: 'user_limit' });
-  await runInDurableObject(s, (_, state) => {
-    const { count } = state.storage.sql.exec("SELECT count FROM usage WHERE key = 'site'").one();
-    expect(count).toBe(60);
-  });
-});
-
-it('kişi başı günde 1, sitede 5 video yapılır; sohbet sürer', async () => {
-  expect(await s.consume('1.2.3.4', DAY1, 'video')).toEqual({ ok: true });
-  expect(await s.consume('1.2.3.4', DAY1, 'video')).toEqual({ ok: false, error: 'video_limit' });
+it.each([
+  ['image', 69],
+  ['video', 32],
+  ['song', 228],
+])('%s için ayrı sınır yoktur, pay bitene kadar %i kez yapılır', async (kind, times) => {
+  for (let i = 0; i < times; i++) expect(await s.consume('1.2.3.4', DAY1, kind)).toEqual({ ok: true });
+  expect(await s.consume('1.2.3.4', DAY1, kind)).toEqual({ ok: false, error: 'user_limit' });
   expect(await s.consume('1.2.3.4', DAY1)).toEqual({ ok: true });
-  for (let i = 0; i < 4; i++) expect(await s.consume(`10.0.${i}.1`, DAY1, 'video')).toEqual({ ok: true });
-  expect(await s.consume('9.9.9.9', DAY1, 'video')).toEqual({ ok: false, error: 'video_site_limit' });
-  expect(await s.consume('1.2.3.4', DAY2, 'video')).toEqual({ ok: true });
 });
 
-it('reddedilen istekte video hakkı döner, mesaj hakkı dönmez', async () => {
-  for (let i = 0; i < 60; i++) {
-    expect(await s.consume('1.2.3.4', DAY1, 'video')).toEqual({ ok: true });
-    await s.release('1.2.3.4', DAY1, 'clip');
-  }
-  expect(await s.consume('1.2.3.4', DAY1, 'video')).toEqual({ ok: false, error: 'user_limit' });
-  expect(await s.consume('5.6.7.8', DAY1, 'video')).toEqual({ ok: true });
-  await runInDurableObject(s, (_, state) => {
-    const { count } = state.storage.sql.exec("SELECT count FROM usage WHERE key = 'site'").one();
-    expect(count).toBe(60 + 15);
-  });
+it.each([
+  ['image', 'picture'],
+  ['video', 'clip'],
+])('çizilmeyen %s bir mesaj kadar sayılır', async (kind, part) => {
+  await s.consume('1.2.3.4', DAY1, kind);
+  await s.release('1.2.3.4', DAY1, part);
+  expect(await spent()).toEqual([8]);
 });
 
-it.each(['file', 'song'])('%s sitenin hakkından 2 mesajlık yer tutar', async (kind) => {
-  for (let i = 0; i < 300; i++) expect(await s.consume(`10.0.${i >> 3}.1`, DAY1, kind)).toEqual({ ok: true });
-  expect(await s.consume('9.9.9.9', DAY1)).toEqual({ ok: false, error: 'site_limit' });
+it('uzun, dosyalı ve fotoğraflı mesaj haktan daha çok düşer', async () => {
+  const says = (length, extra) => ({ role: 'user', content: 'a'.repeat(length), ...extra });
+  expect(chatCost([says(20)])).toBe(8);
+  expect(chatCost([says(5000), says(1000)])).toBe(26);
+  expect(chatCost([says(20, { image: 'data:image/jpeg;base64,/9j/' })])).toBe(18);
+  expect(chatCost([says(20, { file: { name: 'a.txt', text: 'a'.repeat(8000) } })])).toBe(32);
+  // Çok sayıda minik mesaj ve emoji az gösterilemez.
+  expect(chatCost(Array.from({ length: 330 }, () => says(1)))).toBe(29);
+  expect(chatCost([{ role: 'user', content: '😀'.repeat(500) }])).toBe(14);
+  await s.consume('1.2.3.4', DAY1, 26);
+  expect(await spent()).toEqual([26]);
+  await s.release('1.2.3.4', DAY1, 26);
+  expect(await spent()).toEqual([0]);
 });

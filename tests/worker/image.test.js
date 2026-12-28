@@ -95,9 +95,9 @@ describe('handleImage', () => {
     expect(await draw()).toEqual([429, { error: 'site_limit' }]);
   });
 
-  it('görsel hakkı bittiyse model çağrılmaz', async () => {
-    limiter.consume.mockResolvedValue({ ok: false, error: 'image_limit' });
-    expect(await draw()).toEqual([429, { error: 'image_limit' }]);
+  it('hak bittiyse model çağrılmaz', async () => {
+    limiter.consume.mockResolvedValue({ ok: false, error: 'user_limit' });
+    expect(await draw()).toEqual([429, { error: 'user_limit' }]);
     expect(env.AI.run).not.toHaveBeenCalled();
   });
 
