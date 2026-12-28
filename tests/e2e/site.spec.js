@@ -235,7 +235,7 @@ test.describe('sohbet', () => {
 
 test.describe('hatalar', () => {
   for (const [code, text] of [
-    ['user_limit', 'Bugünlük 60 mesajın bitti. Yarın gel ya da uygulamayı indir.'],
+    ['user_limit', 'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.'],
     ['site_limit', 'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.'],
   ]) {
     test(`${code}: hakkın bittiği yazar`, async ({ page }) => {
@@ -539,7 +539,7 @@ test.describe('artı düğmesi', () => {
 
   for (const [error, status, text] of [
     ['unsafe', 422, 'Bunu çizemem. Başka bir şey dene.'],
-    ['image_limit', 429, 'Bugünlük 5 görsel hakkın bitti. Sohbete devam edebilirsin.'],
+    ['user_limit', 429, 'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.'],
   ]) {
     test(`${error}: neden çizilmediği yazar, tekrar denenmez`, async ({ page }) => {
       await mockImage(page, fail(error, status));
@@ -862,8 +862,7 @@ test.describe('artı düğmesi', () => {
 
   for (const [error, status, text] of [
     ['unsafe', 422, 'Bunun videosunu yapamam. Başka bir şey dene.'],
-    ['video_limit', 429, 'Bugünlük video hakkın bitti.'],
-    ['video_site_limit', 429, 'Site bugün yapabileceği videoları bitirdi.'],
+    ['user_limit', 429, 'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.'],
   ]) {
     test(`video ${error}: nedeni yazar, tekrar denenmez`, async ({ page }) => {
       await page.route(VIDEO_API, (route) =>
@@ -999,9 +998,9 @@ test.describe('indirme ve sayfa', () => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
     await ask(page, 'hi');
-    await expect(chat(page).getByText('Bugünlük 60 mesajın bitti.')).toBeVisible();
+    await expect(chat(page).getByText('Bugünlük hakkın bitti.')).toBeVisible();
     await page.getByRole('button', { name: 'EN: Switch to English' }).click();
-    await expect(chat(page).getByText('You’ve used your 60 messages for today.')).toBeVisible();
+    await expect(chat(page).getByText('You’ve used up your share for today.')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     expect(await turkish()).toBeNull();
 

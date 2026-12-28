@@ -9,9 +9,6 @@ const STATUS = {
   too_long: 413,
   user_limit: 429,
   site_limit: 429,
-  image_limit: 429,
-  video_limit: 429,
-  video_site_limit: 429,
   unsafe: 422,
   service: 502,
 };
