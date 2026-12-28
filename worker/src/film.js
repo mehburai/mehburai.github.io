@@ -44,7 +44,9 @@ const READY = [
 ];
 const FILLER = new Set(
   ('bana bir lutfen video videosu videosunu yap yapar yapsana misin olustur goster istiyorum buyuk dev guzel gercekci ' +
-    'please make create show me a an the of big giant beautiful realistic').split(' '),
+    'please make create show me a an the of big giant beautiful realistic ' +
+    // Türün adı; onu tarayıcı uygular (site/js/styles.js).
+    'sinematik cinematic anime cizgi film filmi cartoon 3d animasyon animation sulu boya suluboya watercolor piksel pixel eski old movie tarzi tarzinda stilinde style').split(' '),
 );
 export function readyPlan(prompt) {
   // Büyük harf ve Türkçe harf farkı kalkar: "KARA DELİĞİN" → "kara deligin".

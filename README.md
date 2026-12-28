@@ -42,6 +42,27 @@ Cloudflare bütün siteye günde 10.000 neuron verir (yapay zeka kullanım birim
 bitince para kesilmez, site "bugünlük doldu" der. Bir kişi en çok 8.000 neuron kullanabilir ve onu istediği gibi
 harcar: yaklaşık 1000 kısa mesaj, 65 görsel ya da 30 video. Her işin tutarı `worker/src/limiter.js` içindedir.
 
+## Türler ve dosya türleri
+
+Görselin ve videonun türü (sinematik, anime, piksel...) `site/js/styles.js` içindedir. Yapay zekanın çizdiği resimlere
+türü API söyletir (`worker/src/style.js`, adlar aynı kalmalıdır). Videodaki sinematik, piksel ve eski film görüntüsünü
+tarayıcı ekler; kara delik ve yıldızlarda bütün türleri tarayıcı uygular.
+
+"Kaydet" düğmesindeki dosya türlerinin listesi `site/js/save.js` içindedir. Tarayıcının yapamadığı tür gösterilmez:
+
+- Görsel: JPG, PNG, WebP, AVIF, HEIC, GIF, PDF, SVG, BMP, TIFF, ICO, PSD, TGA (`site/js/image-files.js`)
+- Şarkı: MP3, WAV, M4A, AAC, FLAC, OGG, OPUS, WEBA, MKA, AIFF, CAF, AU (`site/js/sound-files.js`)
+- Video: MP4, WebM, MOV, MKV, AVI, M4V, 3GP, TS, GIF, hareketli WebP ve PNG (`site/js/video-files.js`, `site/js/gif.js`)
+
+MP3'ü [lamejs](https://github.com/shijinyu/lamejs) (LGPL-3.0); M4A, AAC, OGG, OPUS, WEBA, MKA, MOV, MKV, M4V, 3GP ve TS'yi
+[Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0) yapar. İkisi de yalnızca o türlerden biri seçilince iner.
+Paketler güncellenince kopyaları da yenilenir (yenilenmezse testler uyarır):
+
+```
+cp node_modules/@breezystack/lamejs/dist/lamejs.js node_modules/@breezystack/lamejs/LICENSE site/vendor/lamejs/
+cp node_modules/mediabunny/dist/bundles/mediabunny.min.mjs node_modules/mediabunny/LICENSE site/vendor/mediabunny/
+```
+
 ## Şarkılar
 
 API yalnızca sözleri ve notaları gönderir (`worker/src/song.js`). Çalgıları tarayıcı üretir (`site/js/song.js`), sözleri

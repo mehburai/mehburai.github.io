@@ -42,8 +42,8 @@ export async function sendChat({ messages, signal, onText }) {
 }
 
 // Görsel çizdirir; resmi Blob olarak döner.
-export async function drawImage({ prompt, signal }) {
-  const response = await request('image', { prompt }, signal);
+export async function drawImage({ prompt, style, signal }) {
+  const response = await request('image', { prompt, style }, signal);
   try {
     return await images.toJpeg(toBlob((await response.json()).image));
   } catch (error) {
@@ -63,8 +63,8 @@ export async function writeSong({ prompt, signal }) {
 
 // Videonun planını ve resimlerini ister: { film, pictures }. Hareketi tarayıcı yapar (film.js). Yürüyen
 // hayvanda film yoktur, resimler animal ve scene'dir (walk.js).
-export async function makeVideo({ prompt, signal }) {
-  const response = await request('video', { prompt }, signal);
+export async function makeVideo({ prompt, style, signal }) {
+  const response = await request('video', { prompt, style }, signal);
   try {
     const { film, ...pictures } = await response.json();
     return { film, pictures: Object.fromEntries(Object.entries(pictures).map(([part, data]) => [part, toBlob(data)])) };

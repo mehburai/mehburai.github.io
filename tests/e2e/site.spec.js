@@ -520,9 +520,13 @@ test.describe('artı düğmesi', () => {
     await expect(picture).toBeVisible();
     await width(picture).toBe(64);
     expect(prompts).toEqual(['Uzayda kedi']);
-    const download = page.waitForEvent('download');
-    await chat(page).getByRole('link', { name: 'Kaydet' }).click();
-    expect((await download).suggestedFilename()).toBe('mehburai.jpg');
+    const [jpg, png] = [await save(page, 'JPG'), await save(page, 'PNG')];
+    expect([jpg.suggestedFilename(), png.suggestedFilename()]).toEqual(['mehburai.jpg', 'mehburai.png']);
+    expect(readFileSync(await png.path()).subarray(1, 4).toString()).toBe('PNG');
+    for (const [type, start] of [['PDF', '%PDF'], ['SVG', '<svg'], ['TIFF', 'II*'], ['ICO', '\0\0\x01'], ['GIF', 'GIF89a'], ['PSD', '8BPS']]) {
+      const file = await save(page, type);
+      expect(readFileSync(await file.path()).subarray(0, start.length).toString()).toBe(start);
+    }
     // Çizimden sonra yazı kutusu normal sohbete döner.
     await expect(input(page)).toHaveAttribute('placeholder', 'Bir şey sor');
 
@@ -631,9 +635,29 @@ test.describe('artı düğmesi', () => {
     await expect.poll(() => audio.evaluate((node) => node.currentTime)).toBeGreaterThan(4);
     await audio.evaluate((node) => node.pause());
 
-    const download = page.waitForEvent('download');
-    await chat(page).getByRole('link', { name: 'Kaydet' }).click();
-    expect((await download).suggestedFilename()).toBe('mehburai.wav');
+    const [wav, mp3] = [await save(page, 'WAV'), await save(page, 'MP3')];
+    expect([wav.suggestedFilename(), mp3.suggestedFilename()]).toEqual(['mehburai.wav', 'mehburai.mp3']);
+    const sizes = [wav, mp3].map(async (file) => statSync(await file.path()).size);
+    expect(await sizes[1]).toBeGreaterThan(500_000);
+    expect(await sizes[1]).toBeLessThan((await sizes[0]) / 4);
+    // FLAC geri açılınca WAV ile aynı sesi verir.
+    const flac = await save(page, 'FLAC');
+    const [same, small] = await page.evaluate(
+      async (files) => {
+        const context = new OfflineAudioContext(2, 1, 32000);
+        const bytes = files.map((file) => Uint8Array.from(atob(file), (char) => char.charCodeAt(0)).buffer);
+        const [a, b] = await Promise.all(bytes.map((buffer) => context.decodeAudioData(buffer.slice(0))));
+        const equal = [0, 1].every((c) => {
+          const other = b.getChannelData(c);
+          return a.getChannelData(c).every((value, i) => Math.abs(value - other[i]) < 1e-4);
+        });
+        return [equal && a.length === b.length, bytes[1].byteLength < bytes[0].byteLength * 0.8];
+      },
+      await Promise.all([wav, flac].map(async (file) => readFileSync(await file.path()).toString('base64'))),
+    );
+    expect([same, small]).toEqual([true, true]);
+    const ogg = await save(page, 'OGG');
+    expect(readFileSync(await ogg.path()).subarray(0, 4).toString()).toBe('OggS');
     await expect(input(page)).toHaveAttribute('placeholder', 'Bir şey sor');
 
     await page.reload();
@@ -682,6 +706,13 @@ test.describe('artı düğmesi', () => {
   });
 
   const VIDEO_API = 'http://localhost:8787/api/video';
+  // Kaydet'e basar, dosya türünü seçer ve inen dosyayı döner.
+  async function save(page, type) {
+    await chat(page).getByRole('button', { name: 'Kaydet' }).click();
+    const download = page.waitForEvent('download');
+    await chat(page).getByRole('button', { name: type, exact: true }).click();
+    return download;
+  }
   // Sahte video: hayvan yerine API'nin örnek duruşu, yer yerine renkli çizgiler.
   async function mockVideo(page, animal = POSE) {
     await page.route(VIDEO_API, async (route) => {
@@ -725,10 +756,8 @@ test.describe('artı düğmesi', () => {
     const first = await snapshot(canvas);
     await expect.poll(() => snapshot(canvas)).not.toBe(first);
 
-    const download = page.waitForEvent('download');
-    await chat(page).getByRole('button', { name: 'Kaydet' }).click();
-    const file = await download;
-    expect(file.suggestedFilename()).toMatch(/^mehburai\.(mp4|webm)$/);
+    const file = await save(page, 'WEBM');
+    expect(file.suggestedFilename()).toBe('mehburai.webm');
     expect(statSync(await file.path()).size).toBeGreaterThan(20_000);
     await chat(page).getByRole('button', { name: 'Duraklat' }).click();
     await expect(chat(page).getByRole('button', { name: 'Oynat' })).toBeVisible();
@@ -815,6 +844,22 @@ test.describe('artı düğmesi', () => {
     });
   }
 
+  test('video başka türe çevrilir', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await mockVideo(page);
+    await page.goto('/');
+    await choose(page, 'Video yap');
+    await ask(page, 'Ormanda tilki');
+    const mkv = await save(page, 'MKV');
+    expect(mkv.suggestedFilename()).toBe('mehburai.mkv');
+    const bytes = readFileSync(await mkv.path());
+    expect(bytes.subarray(0, 4).toString('hex')).toBe('1a45dfa3');
+    expect(bytes.subarray(0, 64).toString('latin1')).toContain('matroska');
+    expect(bytes.length).toBeGreaterThan(20_000);
+    expect(errors).toEqual([]);
+  });
+
   test('kara delik kaydedilir, yenileyince durur', async ({ page }) => {
     await mockFilm(page, { backdrop: 'hole' });
     await page.goto('/');
@@ -822,13 +867,43 @@ test.describe('artı düğmesi', () => {
     await ask(page, 'kara delik');
     const canvas = chat(page).getByRole('img', { name: 'kara delik' });
     await expect(canvas).toBeVisible();
-    const download = page.waitForEvent('download');
-    await chat(page).getByRole('button', { name: 'Kaydet' }).click();
-    expect(statSync(await (await download).path()).size).toBeGreaterThan(20_000);
+    const gif = readFileSync(await (await save(page, 'GIF')).path());
+    expect(gif.subarray(0, 6).toString()).toBe('GIF89a');
+    expect(gif.length).toBeGreaterThan(20_000);
     await page.reload();
     await openSidebar(page);
     await chatItem(page, 'kara delik').click();
     await expect(canvas).toBeVisible();
+  });
+
+  test('tür düğmeyle ya da yazıyla seçilir, API\'ye gider, düğmeler sayfayı taşırmaz', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    const bodies = [];
+    page.on('request', (request) => request.url() === VIDEO_API && request.method() === 'POST' && bodies.push(request.postDataJSON()));
+    await mockFilm(page, { backdrop: 'hole' });
+    await page.goto('/');
+    await expect(page.getByRole('radio', { name: 'Sinematik' })).toBeHidden();
+    await choose(page, 'Video yap');
+    const right = await page.locator('.topbar').evaluate((node) => node.getBoundingClientRect().right);
+    expect(right).toBeLessThanOrEqual(page.viewportSize().width);
+    await page.getByRole('radio', { name: 'Eski film' }).check();
+    await ask(page, 'kara delik');
+    const canvas = chat(page).getByRole('img', { name: 'kara delik', exact: true });
+    await expect(canvas).toBeVisible();
+    const first = await snapshot(canvas);
+    await expect.poll(() => snapshot(canvas)).not.toBe(first);
+    await chat(page).getByRole('button', { name: 'Duraklat' }).click();
+
+    await choose(page, 'Video yap');
+    await expect(page.getByRole('radio', { name: 'Otomatik' })).toBeChecked();
+    await ask(page, 'Sinematik kara delik');
+    await expect(chat(page).getByRole('img', { name: 'Sinematik kara delik' })).toBeVisible();
+    expect(bodies).toEqual([
+      { prompt: 'kara delik', style: 'retro' },
+      { prompt: 'Sinematik kara delik', style: 'cinematic' },
+    ]);
+    expect(errors).toEqual([]);
   });
 
   test('uzun ipucu yazı kutusuna sığar, gönderince kutu eski boyuna döner', async ({ page }) => {

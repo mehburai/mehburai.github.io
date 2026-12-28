@@ -1,5 +1,6 @@
 import { errorResponse, readJson, TOO_LONG, withLimit } from './chat.js';
 import { checkDrawing, drawPicture, isSuitable } from './model.js';
+import { pictureStyle } from './style.js';
 import { parseMessages } from './validate.js';
 
 // 3030: çizim modelinin kendi filtresi isteği uygunsuz buldu.
@@ -13,8 +14,9 @@ export async function handleImage(request, env) {
   const parsed = parseMessages({ messages: [{ role: 'user', content: body?.prompt }] });
   if (!parsed.ok) return errorResponse(parsed.error);
 
+  const style = pictureStyle(body.style);
   return withLimit(request, env, 'image', async (release) => {
-    const description = await checkDrawing(env, parsed.messages[0].content);
+    const description = await checkDrawing(env, parsed.messages[0].content, style);
     if (!description) {
       await release('picture');
       return errorResponse('unsafe');
@@ -22,7 +24,7 @@ export async function handleImage(request, env) {
 
     let image;
     try {
-      image = await drawPicture(env, description);
+      image = await drawPicture(env, description, style);
     } catch (error) {
       if (!isFlagged(error)) throw error;
       await release('picture');

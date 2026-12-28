@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { EN, pageTexts } from '../../site/js/i18n.js';
+import { STYLES } from '../../site/js/styles.js';
 
 const file = (name) => readFileSync(`site/${name}`, 'utf8');
 const html = ['index.html', '404.html'].flatMap((name) =>
@@ -8,7 +9,7 @@ const html = ['index.html', '404.html'].flatMap((name) =>
 );
 // Koddaki yazılar: t('...') içindekiler ve büyük harfle başlayan cümleler (çizim yolları "M7 7..." hariç).
 const js = file('js/app.js').replace(/^\s*\/\/.*$/gm, '');
-const code = [...js.matchAll(/\bt\('([^'\n]+)'|'((?!M\d)[“A-ZÇĞİÖŞÜ][^'\n]* [^'\n]*)'/g)].map((m) => m[1] ?? m[2]);
+const code = [...js.matchAll(/\bt\('([^'\n]+)'|'((?!M\d)[“A-ZÇĞİÖŞÜ][^'\n]* [^'\n]*)'/g)].map((m) => m[1] ?? m[2]).concat(STYLES.map(({ name }) => name));
 // İki dilde de aynı olanlar.
 const SAME = ['MehburAI', 'Mehbur', 'AI', 'EN', 'EN: Switch to English', 'TR: Türkçeye geç'];
 

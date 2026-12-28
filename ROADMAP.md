@@ -69,3 +69,4 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - ✅ Şarkının sözlerini söyleyen ses (`feature/singing-voice`)
 - ✅ Her konuda video: uzay, araçlar, doğa (`feature/any-video`)
 - ✅ Ücretsiz hakkın tamamını kullanan günlük sınırlar (`feature/full-allowance`)
+- ✅ Görsel ve video türleri, dosya türü seçimi (`feature/styles-and-formats`)

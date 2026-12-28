@@ -11,9 +11,11 @@
     "deploy:api": "wrangler deploy -c worker/wrangler.jsonc"
   },
   "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@cloudflare/vitest-plugin": "^1.13.2",
     "@playwright/test": "^1.66.1",
     "jsdom": "^31.3.0",
+    "mediabunny": "^1.66.8",
     "pdfjs-dist": "^6.5.438",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",

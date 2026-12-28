@@ -2,6 +2,7 @@ import { errorResponse, readJson, TOO_LONG, withLimit } from './chat.js';
 import { readyPlan } from './film.js';
 import { isFlagged } from './image.js';
 import { drawAnimal, drawBackdrop, drawSubject, facesLeft, findFlows, findWheels, isSuitable, planVideo } from './model.js';
+import { videoStyle } from './style.js';
 import { parseMessages } from './validate.js';
 
 // Video: önce ne olacağı planlanır, öndeki şey ve arkadaki yer birer kez çizilir. Hareketi tarayıcı yapar
@@ -16,6 +17,7 @@ export async function handleVideo(request, env) {
   const ready = readyPlan(parsed.messages[0].content);
   if (ready) return send({ film: filmOf(ready) });
 
+  const style = videoStyle(body.style);
   return withLimit(request, env, 'video', async (release) => {
     // Çizim yapılmadıysa video hakkı geri verilir, mesaj hakkı verilmez.
     const refuse = async (error) => {
@@ -28,8 +30,8 @@ export async function handleVideo(request, env) {
     const walks = move === 'walk';
 
     const drawings = await Promise.allSettled([
-      subject && (walks ? drawAnimal(env, subject) : drawSubject(env, subject, move)),
-      place && drawBackdrop(env, plan),
+      subject && (walks ? drawAnimal(env, subject, style) : drawSubject(env, subject, move, style)),
+      place && drawBackdrop(env, plan, style),
     ]);
     const failed = drawings.find(({ status }) => status === 'rejected');
     if (failed) {

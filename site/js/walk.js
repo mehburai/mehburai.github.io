@@ -350,22 +350,3 @@ export function createWalk(canvas, animal, scene) {
     dispose: painter.dispose,
   };
 }
-
-// Tuvali birkaç adım boyunca kaydeder; video dosyasını Blob olarak döner. Yürüyüş bu sırada oynamalıdır.
-export async function recordWalk(canvas, seconds = 7 * CYCLE) {
-  const types = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-  const mimeType = types.find((type) => MediaRecorder.isTypeSupported(type));
-  const stream = canvas.captureStream(30);
-  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
-  const parts = [];
-  recorder.addEventListener('dataavailable', ({ data }) => parts.push(data));
-  const stopped = new Promise((resolve, reject) => {
-    recorder.addEventListener('stop', resolve);
-    recorder.addEventListener('error', reject);
-  });
-  recorder.start();
-  setTimeout(() => recorder.stop(), seconds * 1000);
-  await stopped;
-  stream.getTracks().forEach((track) => track.stop());
-  return new Blob(parts, { type: recorder.mimeType.split(';')[0] });
-}

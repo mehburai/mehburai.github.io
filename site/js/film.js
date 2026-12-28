@@ -423,7 +423,8 @@ const FAR = ['meteors', 'fireworks', 'lightning'];
 
 // Tuvale filmi çizen { draw(saniye), dispose() } döner. film: API'nin planı (worker/src/film.js). pictures: { subject, place }
 // (ImageBitmap). Tarayıcı çizemezse ya da öndeki şey ayırt edilemezse hata verir.
-export function createFilm(canvas, film, { subject, place }) {
+// steady: dosya hazırlanıyor; yavaş cihazda da kalite düşürülmez.
+export function createFilm(canvas, film, { subject, place, steady = false }) {
   const gl = openCanvas(canvas);
   const noise = createTexture(gl, cloudNoise(), { wrapX: 'REPEAT', wrapY: 'REPEAT' });
   const back = film.backdrop === 'place' ? createPlace(gl, film, place, noise) : createSpace(gl, { kind: film.backdrop, look: film.look, picture: place });
@@ -440,8 +441,10 @@ export function createFilm(canvas, film, { subject, place }) {
       const now = performance.now();
       const gap = now - last;
       last = now;
-      if (gap < 400) slow = slow * 0.9 + (gap > 45 ? 0.1 : 0);
-      if (slow > 0.6 && quality > 0.3) [quality, slow] = [quality * 0.7, 0];
+      // Çok yavaş cihazda birkaç kare yeter; uzun ara, durdurulmuş videodur.
+      const weight = gap > 150 ? 0.3 : 0.1;
+      if (gap < 3000) slow = slow * (1 - weight) + (gap > 45 ? weight : 0);
+      if (!steady && slow > 0.6 && quality > 0.3) [quality, slow] = [quality * 0.7, 0];
       gl.disable(gl.BLEND);
       back(seconds, quality);
       gl.enable(gl.BLEND);
