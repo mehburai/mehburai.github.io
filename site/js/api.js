@@ -61,12 +61,13 @@ export async function writeSong({ prompt, signal }) {
   }
 }
 
-// Yürüyen hayvanı çizdirir; hayvanı ve yeri Blob olarak döner. Yürüyüşü tarayıcı yapar (walk.js).
+// Videonun planını ve resimlerini ister: { film, pictures }. Hareketi tarayıcı yapar (film.js). Yürüyen
+// hayvanda film yoktur, resimler animal ve scene'dir (walk.js).
 export async function makeVideo({ prompt, signal }) {
   const response = await request('video', { prompt }, signal);
   try {
-    const { animal, scene } = await response.json();
-    return { animal: toBlob(animal), scene: toBlob(scene) };
+    const { film, ...pictures } = await response.json();
+    return { film, pictures: Object.fromEntries(Object.entries(pictures).map(([part, data]) => [part, toBlob(data)])) };
   } catch (error) {
     throw signal?.aborted ? error : new ChatError('interrupted');
   }

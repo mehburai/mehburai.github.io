@@ -1,6 +1,7 @@
 import { ChatError, drawImage, makeVideo, sendChat, writeSong } from './api.js';
 import { API_URL, DOWNLOAD_URL, MAX_MESSAGE } from './config.js';
 import { MAX_FILE, readFile } from './files.js';
+import { createFilm } from './film.js';
 import { lang, setLang, t } from './i18n.js';
 import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
@@ -19,7 +20,6 @@ const FINAL = {
   unsafe: 'Bunu çizemem. Başka bir şey dene.',
   unsafe_song: 'Bunun şarkısını yapamam. Başka bir şey dene.',
   unsafe_video: 'Bunun videosunu yapamam. Başka bir şey dene.',
-  not_walker: 'Şimdilik yalnızca dört ayaklı hayvanları yürütebiliyorum. Örneğin: ormanda yürüyen tilki.',
 };
 
 // Fotoğraf olarak açılan türler; ötekiler dosya olarak okunur.
@@ -105,9 +105,12 @@ async function answer(chatId) {
       const song = await writeSong({ prompt, signal: run.controller.signal });
       Object.assign(reply, { content: songText(song), song: { id: crypto.randomUUID(), ...song } });
     } else if (video) {
-      const pictures = await makeVideo({ prompt, signal: run.controller.signal });
-      Object.assign(reply, { content: prompt, video: { animal: crypto.randomUUID(), scene: crypto.randomUUID() } });
-      if (store.get(chatId)) for (const part of ['animal', 'scene']) images.put(reply.video[part], pictures[part]);
+      const { film, pictures } = await makeVideo({ prompt, signal: run.controller.signal });
+      Object.assign(reply, { content: prompt, video: { film } });
+      for (const [part, picture] of Object.entries(pictures)) {
+        reply.video[part] = crypto.randomUUID();
+        if (store.get(chatId)) images.put(reply.video[part], picture);
+      }
     } else {
       await sendChat({
         messages: history,
@@ -290,7 +293,7 @@ function attachedText() {
 function placeholder() {
   if (drawing) return 'Ne çizeyim?';
   if (singing) return 'Ne hakkında şarkı yapayım?';
-  if (filming) return 'Hangi hayvan nerede yürüsün?';
+  if (filming) return 'Ne videosu yapayım?';
   if (photo) return 'Fotoğraf hakkında bir şey sor';
   return file ? 'Dosya hakkında bir şey sor' : 'Bir şey sor';
 }
@@ -307,7 +310,7 @@ function noteText(elsewhere) {
   }
   if (drawing) return ['Günde 5 görsel oluşturabilirsin. Yapay zeka bazen yanlış çizer.'];
   if (singing) return ['Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Bir mesaj hakkı sayılır.'];
-  if (filming) return ['Günde 1 video yapabilirsin. Şimdilik yalnızca dört ayaklı hayvanlar yürüyor.'];
+  if (filming) return ['Günde 1 video yapabilirsin. Kara delik videosu bu haktan düşmez.'];
   return ['Mesajların internetteki bir servise gider, özel bilgi yazma.'];
 }
 
@@ -391,33 +394,40 @@ function songElement(song) {
   return figure;
 }
 
-// Yürüyen hayvan: tuvale canlı çizilir; Kaydet, birkaç saniyesini video dosyası yapar.
-function videoElement({ animal, scene }, alt) {
+// Videonun tarayıcıda saklanan resimlerinin kimlikleri. Yazılı istekte video yalnızca true'dur.
+const picturesOf = (video) => ['animal', 'scene', 'subject', 'place'].map((part) => video?.[part]).filter(Boolean);
+
+// Video tuvale canlı çizilir; Kaydet, birkaç saniyesini video dosyası yapar.
+function videoElement(video, alt) {
   const figure = element('div', 'video');
-  const status = element('p', 'muted', t('Hayvan hazırlanıyor…'));
+  const status = element('p', 'muted', t('Video hazırlanıyor…'));
   figure.append(status);
-  startWalk().catch(() => (status.textContent = t('Bu video açılamadı.')));
+  startVideo().catch(() => (status.textContent = t('Bu video açılamadı.')));
   return figure;
 
-  async function startWalk() {
-    const blobs = await Promise.all([images.get(animal), images.get(scene)]);
+  async function startVideo() {
+    const blobs = await Promise.all(picturesOf(video).map((id) => images.get(id)));
     if (blobs.includes(undefined)) return void (status.textContent = t('Bu görsel artık tarayıcında yok.'));
     const canvas = Object.assign(element('canvas'), { width: 1280, height: 720 });
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', alt);
-    const walk = createWalk(canvas, ...(await Promise.all(blobs.map((blob) => createImageBitmap(blob)))));
+    const pictures = await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
+    const [subject, place] = [video.subject && pictures[0], video.place && pictures.at(-1)];
+    const show = video.film ? createFilm(canvas, video.film, { subject, place }) : createWalk(canvas, ...pictures);
 
     let playing = false;
     let seconds = 0;
     let last = 0;
     const step = (now) => {
       // Başka sohbete geçilince tuval sayfadan çıkar; ekran kartı boşuna çalışmasın.
-      if (!canvas.isConnected) return walk.dispose();
+      if (!canvas.isConnected) return show.dispose();
       if (!playing) return;
-      // Sekme arkada kaldıysa aradaki süre atlanır, hayvan ışınlanmaz.
+      // Sekme arkada kaldıysa aradaki süre atlanır, görüntü sıçramaz.
       seconds += Math.min(0.1, (now - last) / 1000);
       last = now;
-      walk.draw(seconds);
+      // Ekranda görünmüyorsa çizilmez; kaydedilirken çizilir.
+      const { top, bottom } = canvas.getBoundingClientRect();
+      if (save.disabled || (bottom > 0 && top < innerHeight)) show.draw(seconds);
       requestAnimationFrame(step);
     };
     const toggle = element('button', 'button outline small');
@@ -454,7 +464,7 @@ function videoElement({ animal, scene }, alt) {
     const actions = element('div', 'actions');
     actions.append(toggle, save);
     status.replaceWith(canvas, actions);
-    walk.draw(0);
+    show.draw(0);
     toggle.textContent = t('Oynat');
     // Hareket istemeyen ziyaretçide kendiliğinden başlamaz.
     play(!matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -510,7 +520,7 @@ async function removeChat(id, title) {
   if (!(await confirmDelete(t('“{0}” sohbeti silinsin mi?', title), t('Sil')))) return;
   if (active?.chatId === id) active.controller.abort();
   failures.delete(id);
-  images.remove((store.get(id)?.messages ?? []).flatMap((m) => m.image ?? m.file?.id ?? (m.video?.animal ? Object.values(m.video) : [])));
+  images.remove((store.get(id)?.messages ?? []).flatMap((m) => m.image ?? m.file?.id ?? picturesOf(m.video)));
   forgetSongs((store.get(id)?.messages ?? []).flatMap((m) => m.song?.id ?? []));
   store.remove(id);
   render();

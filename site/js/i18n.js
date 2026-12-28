@@ -72,8 +72,6 @@ export const EN = {
     'You’ve used your 5 images for today. You can keep chatting.',
   'Bunu çizemem. Başka bir şey dene.': 'I can’t draw that. Try something else.',
   'Bunun videosunu yapamam. Başka bir şey dene.': 'I can’t make a video of that. Try something else.',
-  'Şimdilik yalnızca dört ayaklı hayvanları yürütebiliyorum. Örneğin: ormanda yürüyen tilki.':
-    'For now I can only make four-legged animals walk. For example: a fox walking in the forest.',
   'Bugünlük video hakkın bitti. Yarın yine yapabilirsin, sohbete devam edebilirsin.':
     'You’ve used your video for today. Come back tomorrow; you can keep chatting.',
   'Site bugün yapabileceği videoları bitirdi. Yarın yine dene, sohbete devam edebilirsin.':
@@ -102,7 +100,7 @@ export const EN = {
   'Fotoğraf eklendi': 'Photo added',
   'Ne çizeyim?': 'What should I draw?',
   'Ne hakkında şarkı yapayım?': 'What should the song be about?',
-  'Hangi hayvan nerede yürüsün?': 'Which animal should walk, and where?',
+  'Ne videosu yapayım?': 'What should the video be about?',
   'Fotoğraf hakkında bir şey sor': 'Ask about the photo',
   'Dosya hakkında bir şey sor': 'Ask about the file',
   'Fotoğraf internetteki bir servise gider. Yüzün, adın ya da özel bilgiler görünmesin.':
@@ -114,9 +112,9 @@ export const EN = {
     'You can create 5 images a day. AI sometimes draws things wrong.',
   'Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Bir mesaj hakkı sayılır.':
     'AI writes the lyrics and the tune, your browser plays the instruments. It counts as one message.',
-  'Günde 1 video yapabilirsin. Şimdilik yalnızca dört ayaklı hayvanlar yürüyor.':
-    'You can make 1 video a day. For now only four-legged animals can walk.',
-  'Hayvan hazırlanıyor…': 'Getting the animal ready…',
+  'Günde 1 video yapabilirsin. Kara delik videosu bu haktan düşmez.':
+    'You can make 1 video a day. Black hole videos don’t count.',
+  'Video hazırlanıyor…': 'Preparing the video…',
   'Bu video açılamadı.': 'This video couldn’t be opened.',
   Duraklat: 'Pause',
   Oynat: 'Play',
