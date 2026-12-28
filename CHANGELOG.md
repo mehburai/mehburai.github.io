@@ -13,6 +13,7 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Şarkıların sözleri artık söyleniyor: gerçek bir insan sesinden kesilen harfler, tarayıcıda notalara oturtulur. İngilizce sözler de okunuşuyla söylenir.
 - Şarkı istekleri ve yazılan sözler çocuklara uygunluk için denetlenir.
 - `+` düğmesine “Video yap” geldi: yazılan dört ayaklı hayvan, istenen yerde gerçekten yürür ve video olarak kaydedilebilir (günde 1).
+- Videolar artık yalnızca hayvan değil: kara delik, gezegen, galaksi, araba, roket, kuş, balık, gemi, dans eden robot, şelale, yanardağ, yağmur, havai fişek ve daha fazlası yapılabilir. Kara delik videosu günlük haktan düşmez.
 - Site İngilizce de kullanılabilir: üstteki EN düğmesi dili değiştirir, seçim hatırlanır.
 - Dosya eklenip incelenebilir: yazı, kod, PDF, Word, Excel, PowerPoint, zip ve `.exe`. Dosya tarayıcının içinde okunur, programlar çalıştırılmaz.
 - Açılınca devleşen belgeler (zip bombası) sayfayı dondurmaz; dosyanın içine gizlenen talimatlar kullanıcı mesajı gibi görünemez.
