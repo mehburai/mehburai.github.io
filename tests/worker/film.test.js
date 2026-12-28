@@ -24,6 +24,8 @@ it.each([
   ['bana büyük bir karadelik videosu yap!', 'hole'],
   ['Make a BLACK HOLE video, please', 'hole'],
   ['yıldızlar', 'stars'],
+  ['Sinematik kara delik videosu', 'hole'],
+  ['çizgi film tarzında kara delik', 'hole'],
 ])('yalnızca kara delik ya da yıldız istenirse yapay zekaya sorulmaz: %s', (prompt, backdrop) => {
   expect(readyPlan(prompt)).toMatchObject({ backdrop, subject: null, place: null, move: 'none', effect: 'none' });
 });

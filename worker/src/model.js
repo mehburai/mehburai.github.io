@@ -1,7 +1,7 @@
 import { readFlows, readPlan, readWheels } from './film.js';
 import { POSE } from './pose.js';
 import {
-  CHECK_PROMPT, FACING_PROMPT, FLOWS_PROMPT, LYRICS_REVIEW_PROMPT, REVIEW_PROMPT, songPrompt, SPOKEN_PROMPT,
+  checkPrompt, FACING_PROMPT, FLOWS_PROMPT, LYRICS_REVIEW_PROMPT, REVIEW_PROMPT, songPrompt, SPOKEN_PROMPT,
   SYSTEM_PROMPT, VIDEO_PROMPT, WHEELS_PROMPT,
 } from './prompt.js';
 
@@ -74,21 +74,22 @@ export async function runModel(env, messages) {
 }
 
 // İstek uygunsa İngilizce tarifini, değilse null döner. Beklenmeyen cevap da "uygun değil" sayılır.
-export async function checkDrawing(env, prompt) {
+export async function checkDrawing(env, prompt, style = null) {
   if (env.MOCK_AI === 'true') return prompt;
   const answer = await ask(env, 150, [
-    { role: 'system', content: CHECK_PROMPT },
+    { role: 'system', content: checkPrompt(style) },
     { role: 'user', content: prompt },
   ]);
   return /^OK:\s*(\S[\s\S]*)$/.exec(answer)?.[1] ?? null;
 }
 
 // Resmi çizer; JPEG'i base64 yazı olarak döner.
-export async function drawPicture(env, description) {
+export async function drawPicture(env, description, style = null) {
   if (env.MOCK_AI === 'true') return MOCK_PICTURE;
   // "Çocuklara uygun" yazılırsa model her şeyi pastel çocuk kitabı gibi çizer. Uygunluğu
   // istek denetimi ve bitmiş resmin denetimi sağlar.
-  return paint(env, `${description.replace(/\.$/, '')}. Safe for work.`, 1024, 1024);
+  const picture = `${style ? `${style}: ` : ''}${description.replace(/\.$/, '')}. Safe for work.`;
+  return paint(env, picture, 1024, 1024);
 }
 
 // reference: örnek alınacak resim (JPEG, base64).
@@ -122,10 +123,10 @@ export async function planVideo(env, prompt) {
 }
 
 // Hayvanı düz yeşil zeminde, bacakları ayrı duracak biçimde çizer. Yeşil hayvan zeminle birlikte silinirdi.
-export async function drawAnimal(env, animal) {
+export async function drawAnimal(env, animal, style = null) {
   if (env.MOCK_AI === 'true') return POSE;
   const prompt = [
-    `Turn the roughly painted animal into ${animal.replace(/\.$/, '').replace(/\bgreen\b/gi, 'golden brown')}, sharp realistic wildlife photo,`,
+    `Turn the roughly painted animal into ${animal.replace(/\.$/, '').replace(/\bgreen\b/gi, 'golden brown')}, sharp ${style ?? 'realistic wildlife photo'},`,
     'exact side view facing right, soft even light, clean smooth belly.',
     'Keep exactly the same pose, size, place and the same four separate leg positions.',
     'Keep the background one flat pure green color with no shadow and no ground. Safe for work.',
@@ -148,12 +149,12 @@ const POSES = {
 };
 
 // Öndeki şeyi düz yeşil zeminde çizer; tarayıcı yeşili siler.
-export async function drawSubject(env, subject, move) {
+export async function drawSubject(env, subject, move, style = null) {
   if (env.MOCK_AI === 'true') return POSE;
   // Yeşil bir şey yeşil zeminde silinirdi; onun zemini mavi olur.
   const screen = /\bgreen\b/i.test(subject) && !/\bblue\b/i.test(subject) ? 'deep blue' : 'green';
   const prompt = [
-    `Sharp realistic photo of ${subject}, ${POSES[move]}.`,
+    `Sharp ${style ?? 'realistic photo'} of ${subject}, ${POSES[move]}.`,
     'Only this one subject, complete and in the middle, with wide empty margins on every side. Soft even light.',
     `The background is one flat pure ${screen} color with no shadow, no ground and no other objects. Safe for work.`,
   ].join(' ');
@@ -184,18 +185,18 @@ const VIEWS = {
 };
 
 // Arkadaki yeri çizer: gezegenin haritası, galaksi, önünden geçilen geniş bir yer ya da tek başına duran bir manzara.
-export async function drawBackdrop(env, { backdrop, move, place }) {
+export async function drawBackdrop(env, { backdrop, move, place }, style = null) {
   if (env.MOCK_AI === 'true') return MOCK_PICTURE;
   if (backdrop === 'planet') {
-    const prompt = `Flat equirectangular texture map of the whole surface of a planet: ${place}. Realistic satellite colors, sharp detail, filling the whole picture edge to edge, evenly lit. Not a globe, no black space, no text, no borders. Safe for work.`;
+    const prompt = `Flat equirectangular texture map of the whole surface of a planet: ${place}. ${style ? `Made as a ${style}` : 'Realistic satellite colors, sharp detail'}, filling the whole picture edge to edge, evenly lit. Not a globe, no black space, no text, no borders. Safe for work.`;
     return paint(env, prompt, 1024, 512);
   }
   if (backdrop === 'galaxy') {
-    const prompt = `Realistic space telescope photo of ${place}, seen exactly from above, face-on, perfectly centered and complete, on a pure black background. No text. Safe for work.`;
+    const prompt = `${style ?? 'Realistic space telescope photo'} of ${place}, seen exactly from above, face-on, perfectly centered and complete, on a pure black background. No text. Safe for work.`;
     return paint(env, prompt, 768, 768);
   }
-  if (move === 'none') return paint(env, `Realistic cinematic wide photo of ${place}. No people. Believable light and depth. Safe for work.`, 1024, 576);
-  const prompt = `Realistic wide panorama photo of ${place}, ${VIEWS[move]} No animals, no people, no vehicles. Natural light. Safe for work.`;
+  if (move === 'none') return paint(env, `Wide ${style ?? 'realistic cinematic photo'} of ${place}. No people. Believable light and depth. Safe for work.`, 1024, 576);
+  const prompt = `Wide panorama, ${style ?? 'realistic photo'} of ${place}, ${VIEWS[move]} No animals, no people, no vehicles. Natural light. Safe for work.`;
   return paint(env, prompt, 1792, 448);
 }
 

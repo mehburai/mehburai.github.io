@@ -54,6 +54,17 @@ describe('handleImage', () => {
     expect(form.get('width')).toBe('1024');
   });
 
+  it('seçilen tür hem denetleyene hem çizene söylenir; bilinmeyen tür yok sayılır', async () => {
+    await handleImage(post({ prompt: 'kedi', style: 'anime' }), env);
+    expect(env.AI.run.mock.calls[0][1].messages[0].content).toContain('already chosen: anime illustration');
+    expect((await drawnForm()).get('prompt')).toMatch(/^anime illustration .*: a cat in space\. Safe for work\.$/);
+    for (const style of ['constructor', 'gore', 5, { a: 1 }, null]) {
+      env.AI.run.mockClear();
+      await handleImage(post({ prompt: 'kedi', style }), env);
+      expect((await drawnForm()).get('prompt')).toBe('a cat in space. Safe for work.');
+    }
+  });
+
   it('tarif noktayla bitiyorsa ikinci nokta eklenmez', async () => {
     replies.check = say('OK: a cat in space.');
     await draw();

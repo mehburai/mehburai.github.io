@@ -134,6 +134,15 @@ describe('handleVideo', () => {
     expect(forms.find((form) => form.get('input_image_0')).get('prompt')).toContain('golden brown dinosaur');
   });
 
+  it('seçilen tür iki resme de söylenir; sinematiği tarayıcı ekler', async () => {
+    replies.plan = plan({ BACKDROP: 'PLACE', SUBJECT: 'a red car', MOVE: 'DRIVE', PLACE: 'a road' });
+    await handleVideo(post({ prompt: 'araba', style: 'pixel' }), env);
+    for (const form of forms) expect(form.get('prompt')).toContain('16-bit pixel art');
+    forms = [];
+    await handleVideo(post({ prompt: 'araba', style: 'cinematic' }), env);
+    for (const form of forms) expect(form.get('prompt')).toContain('realistic photo');
+  });
+
   const flagged = () => new Error('3030: Input prompt contains NSFW content.');
   it('çizim modeli iki resmi de uygunsuz bulursa video hakkı döner', async () => {
     replies.animal = replies.scene = flagged();
