@@ -63,6 +63,15 @@ export function createStore(storage = browserStorage()) {
       save();
       return true;
     },
+    // Kayıtlı videonun müziğini değiştirir. Videonun kimliği yoksa (eski kayıt) aynı plandaki son video bulunur.
+    setMusic(video, music) {
+      load();
+      const key = keyOf(video);
+      const message = chats.flatMap((c) => c.messages).findLast((m) => m.role === 'assistant' && m.video && keyOf(m.video) === key);
+      if (!message) return;
+      message.video = { ...message.video, music };
+      save();
+    },
     remove(id) {
       load();
       chats = chats.filter((c) => c.id !== id);
@@ -74,6 +83,8 @@ export function createStore(storage = browserStorage()) {
     },
   };
 }
+
+const keyOf = ({ id, music, ...video }) => id ?? JSON.stringify(video);
 
 // Tarayıcı ayarları localStorage'a erişimi tamamen engelleyebilir.
 function browserStorage() {
