@@ -36,29 +36,6 @@ export function readPlan(answer) {
   return plan;
 }
 
-// Tarayıcının tek başına çizdiği videolar. İstek yalnızca konunun adından ve bu sözcüklerden oluşuyorsa yapay zekaya
-// sorulmaz: haktan düşmez, sitenin günlük hakkı bitmişken de çalışır.
-const READY = [
-  ['hole', /\b(kara ?deli(k|gi|gin)|black ?hole)\b/],
-  ['stars', /\b(yildiz(lar|lari|larin)?|stars)\b/],
-];
-const FILLER = new Set(
-  ('bana bir lutfen video videosu videosunu yap yapar yapsana misin olustur goster istiyorum buyuk dev guzel gercekci ' +
-    'please make create show me a an the of big giant beautiful realistic ' +
-    // Türün adı; onu tarayıcı uygular (site/js/styles.js).
-    'sinematik cinematic anime cizgi film filmi cartoon 3d animasyon animation sulu boya suluboya watercolor piksel pixel eski old movie tarzi tarzinda stilinde style').split(' '),
-);
-export function readyPlan(prompt) {
-  // Büyük harf ve Türkçe harf farkı kalkar: "KARA DELİĞİN" → "kara deligin".
-  const text = prompt.replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  for (const [backdrop, topic] of READY) {
-    const rest = text.replace(topic, ' ');
-    if (rest === text) continue;
-    if (rest.split(/[^\p{L}\p{N}]+/u).every((word) => !word || FILLER.has(word))) return readPlan(`BACKDROP: ${backdrop}`);
-  }
-  return null;
-}
-
 const box = (text) => {
   const [top, left, bottom, right] = text.split(',').map((value) => Math.min(1, Number(value) / 1000));
   return bottom - top > 0.01 && right - left > 0.01 ? [top, left, bottom, right] : null;

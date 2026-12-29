@@ -65,10 +65,10 @@ export const EN = {
   Vazgeç: 'Cancel',
 
   // Sohbet
-  'Bugünlük hakkın bitti. Saat {0} olunca yenilenir. Kara delik videosu yine de yapabilirsin.':
-    'You’ve used up your share for today. It renews at {0}. You can still make a black hole video.',
-  'Site bugünlük doldu. Saat {0} olunca yenilenir. Kara delik videosu yine de yapabilirsin.':
-    'The site is full for today. It renews at {0}. You can still make a black hole video.',
+  'Bugünlük hakkın bitti. Saat {0} olunca yenilenir. Kara delik gibi uzay videolarını yine de yapabilirsin.':
+    'You’ve used up your share for today. It renews at {0}. You can still make space videos like a black hole.',
+  'Site bugünlük doldu. Saat {0} olunca yenilenir. Kara delik gibi uzay videolarını yine de yapabilirsin.':
+    'The site is full for today. It renews at {0}. You can still make space videos like a black hole.',
   'Kara delik videosu yap': 'Make a black hole video',
   'Kara delik': 'Black hole',
   'Kalan: {0} mesaj': 'Left: {0} messages',
@@ -124,8 +124,8 @@ export const EN = {
     'AI sometimes draws things wrong. An image uses about as much as 14 messages.',
   'Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Yaklaşık 4 mesajlık hak kullanır.':
     'AI writes the lyrics and the tune, your browser plays the instruments. It uses about as much as 4 messages.',
-  'Bir video yaklaşık 30 mesajlık hak kullanır. Kara delik videosu haktan düşmez.':
-    'A video uses about as much as 30 messages. Black hole videos are free.',
+  'Bir video yaklaşık 30 mesajlık hak kullanır. Kara delik, solucan deliği, süpernova ve Güneş Sistemi sınırsızdır.':
+    'A video uses about as much as 30 messages. Black holes, wormholes, supernovas and the Solar System are unlimited.',
   'Video hazırlanıyor…': 'Preparing the video…',
   'Bu video açılamadı.': 'This video couldn’t be opened.',
   Duraklat: 'Pause',

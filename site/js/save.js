@@ -8,7 +8,7 @@ import { toAvi, toMovingPng, toMovingWebp } from './video-files.js';
 const LAMEJS = '/vendor/lamejs/lamejs.js';
 const MEDIABUNNY = '/vendor/mediabunny/mediabunny.min.mjs';
 // Yürüyen hayvanın 7 adımı; dosya başa dönünce adım yarıda kesilmez.
-const VIDEO_SECONDS = 6.65;
+export const VIDEO_SECONDS = 6.65;
 // delay: kareler arası süre, saniyenin yüzde biri.
 const SMALL = { width: 480, height: 270, delay: 8 };
 const MEDIUM = { width: 640, height: 360, delay: 5 };

@@ -80,14 +80,6 @@ describe('handleVideo', () => {
     expect(limiter.release).not.toHaveBeenCalled();
   });
 
-  it.each(['kara delik videosu yap', 'yıldızlar'])('hazır videoda yapay zekaya ve hakka dokunulmaz: %s', async (prompt) => {
-    limiter.consume.mockResolvedValue({ ok: false, error: 'user_limit' });
-    const [status, { film }] = await make(prompt);
-    expect([status, film.move, film.flip, film.wheels, film.flows]).toEqual([200, 'none', false, [], []]);
-    expect(env.AI.run).not.toHaveBeenCalled();
-    expect(limiter.consume).not.toHaveBeenCalled();
-  });
-
   it('başka sözlerle istenen kara delik de çizim istemez: video hakkı geri verilir', async () => {
     replies.plan = plan({ BACKDROP: 'HOLE', SUBJECT: 'NONE', MOVE: 'NONE', PLACE: 'NONE' });
     const film = { backdrop: 'hole', move: 'none', effect: 'none', look: 'none', flip: false, wheels: [], flows: [] };
@@ -184,7 +176,5 @@ it('deneme modunda hazır resimler döner, başka site kullanamaz', async () => 
   const { animal, scene } = await res.json();
   expect(animal).toMatch(/^\/9j\//);
   expect(scene).toMatch(/^\/9j\//);
-  const hole = await exports.default.fetch(post({ prompt: 'kara delik' }, { Origin: ORIGIN, 'CF-Connecting-IP': '5.6.7.8' }));
-  expect((await hole.json()).film.backdrop).toBe('hole');
   expect((await exports.default.fetch(post({ prompt: 'kedi' }, { Origin: 'https://baska.example' }))).status).toBe(403);
 });

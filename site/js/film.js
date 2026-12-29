@@ -382,7 +382,7 @@ vec3 cell(float size, vec2 speed, float seed, out vec2 d) {
 const EFFECTS = {
   rain: `void main() { float sum = 0.; for (int i = 0; i < 4; i++) { float z = float(i), size = 5. + z * 3.; vec2 q = p(); q.x += q.y * (.1 + wind); q *= vec2(size * 5., size * .55);
     q.x += dice(vec2(z, 3.)).x * 9.; float column = floor(q.x); q.y += dice(vec2(column, z)).y * 20. - time * (9. + z * 1.5) * .55 * (1. + .2 * dice(vec2(column, z)).x) * 2.2;
-    vec3 r = dice(vec2(column, floor(q.y)) + z * 17.); vec2 f = fract(q) - .5; sum += step(.45, r.z) * smoothstep(.09, 0., abs(f.x + (r.x - .5) * .7)) * smoothstep(.5, .0, abs(f.y)) * (.5 - z * .09); }
+    vec3 r = dice(vec2(column, floor(q.y)) + z * 17.); vec2 f = fract(q) - .5; sum += step(.45, r.z) * (1. - smoothstep(0., .09, abs(f.x + (r.x - .5) * .7))) * (1. - smoothstep(0., .5, abs(f.y))) * (.5 - z * .09); }
     float a = min(.7, sum); color = vec4(vec3(.78, .86, .95) * a, a * .8); }`,
   snow: `void main() { float sum = 0.; for (int i = 0; i < 6; i++) { float z = float(i); vec2 d; vec3 r = cell(4. + z * 3., vec2(.03 * sin(time * .3 + z) + wind, .2 - z * .018), z * 31., d);
     d.x += .18 * sin(time * (1. + r.x) + r.y * 6.3); sum += smoothstep(.13 + .07 * r.z, .02, length(d)) * (.95 - z * .1); } float a = min(1., sum); color = vec4(vec3(a), a); }`,
