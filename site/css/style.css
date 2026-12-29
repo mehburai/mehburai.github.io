@@ -926,6 +926,89 @@ dialog::backdrop,
 dialog h2 {
   font: 400 1.5rem/1.25 var(--display);
 }
+.gallery {
+  width: min(46rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+}
+.gallery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.gallery .styles {
+  margin-bottom: 0.9rem;
+  padding-inline: 0;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+.cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border: 1px solid var(--trace);
+  border-radius: 1rem;
+  background: var(--bg);
+  color: var(--accent);
+}
+.card:hover .cover {
+  border-color: var(--accent);
+}
+.cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cover svg {
+  width: 2.2rem;
+}
+/* Kapağı olan videonun simgesi köşede durur, görselin simgesi gizlenir. */
+.cover img + svg {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  width: 1.8rem;
+  padding: 0.3rem;
+  border-radius: 0.5rem;
+  background: rgb(7 7 11 / 0.7);
+}
+.card[data-kind='image'] img + svg {
+  display: none;
+}
+.name {
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item .message {
+  margin: 0;
+  padding: 0;
+}
+.item .message::before {
+  display: none;
+}
 dialog form {
   display: flex;
   justify-content: flex-end;

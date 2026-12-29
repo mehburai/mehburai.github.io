@@ -8,7 +8,7 @@ const html = ['index.html', '404.html'].flatMap((name) =>
   pageTexts(new DOMParser().parseFromString(file(name), 'text/html')).map(({ text }) => text),
 );
 // Koddaki yazılar: t('...') içindekiler ve büyük harfle başlayan cümleler (çizim yolları "M7 7..." hariç).
-const js = file('js/app.js').replace(/^\s*\/\/.*$/gm, '');
+const js = ['js/app.js', 'js/gallery.js'].map(file).join('\n').replace(/^\s*\/\/.*$/gm, '');
 const code = [...js.matchAll(/\bt\('([^'\n]+)'|'((?!M\d)[“A-ZÇĞİÖŞÜ][^'\n]* [^'\n]*)'/g)].map((m) => m[1] ?? m[2]).concat(STYLES.map(({ name }) => name));
 // İki dilde de aynı olanlar.
 const SAME = ['MehburAI', 'Mehbur', 'AI', 'EN', 'EN: Switch to English', 'TR: Türkçeye geç'];

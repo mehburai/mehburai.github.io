@@ -146,6 +146,20 @@ export const EN = {
   'Bu fotoğrafta ne var?': 'What’s in this photo?',
   'Bu dosya ne? Kısaca anlat.': 'What is this file? Explain briefly.',
 
+  // Yaptıklarım
+  Yaptıklarım: 'My creations',
+  Göster: 'Show',
+  Tümü: 'All',
+  Görsel: 'Image',
+  Şarkı: 'Song',
+  Video: 'Video',
+  'Burada henüz bir şey yok. Yazı kutusundaki + düğmesiyle görsel, şarkı ya da video yap.':
+    'Nothing here yet. Use the + button in the message box to make an image, a song or a video.',
+  'Yalnızca bu tarayıcıda dururlar. Bir sohbeti silersen içindekiler buradan da silinir.':
+    'They stay in this browser only. Deleting a chat also removes its creations from here.',
+  Geri: 'Back',
+  'Sohbete git': 'Go to chat',
+
   // 404 sayfası
   'Bu sayfa yok | MehburAI': 'Page not found | MehburAI',
   'Bu sayfa yok': 'Page not found',
