@@ -56,7 +56,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - Mesaj başına kullanım ölçülür, gerekirse günlük sınır düşürülür
 - Telefonda ve bilgisayarda son kontrol, `v1.0.0` tag'i
 
-## v1.1.0: Görseller, İngilizce, şarkı ve video
+## v1.1.0: Görseller, İngilizce, şarkı ve video ✅
 - ✅ `+` düğmesi: fotoğrafa soru sorma ve görsel oluşturma (`feature/images`)
 - ✅ Paylaşım önizleme görseli (`feature/share-preview`)
 - ✅ `mehbur07.github.io` sitesinden bağlantı
