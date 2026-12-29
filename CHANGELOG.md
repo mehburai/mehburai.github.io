@@ -10,6 +10,7 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Hak harcamayan yeni videolar geldi: Güneş Sistemi, patlayan yıldız (süpernova) ve solucan deliği. Kara delik ve yıldızlarla birlikte internete sorulmadan, tarayıcıda çizilirler.
 - Sol bölüme “Yaptıklarım” geldi: bütün görseller, şarkılar ve videolar tek albümde durur, dokununca açılır.
 - Videoya müzik eklenebilir: yapılan bir şarkının nakaratı videoyla birlikte çalar ve sesli kaydedilir.
+- "Paylaş" düğmesi: görsel, şarkı ve video telefondaki paylaşma ekranıyla doğrudan bir uygulamaya gönderilir.
 
 ## [1.1.0] - 2026-12-29
 

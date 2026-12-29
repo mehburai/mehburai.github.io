@@ -76,5 +76,5 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - ✅ Yapay zekasız uzay sahneleri: Güneş Sistemi, patlayan yıldız, solucan deliği (`feature/space-scenes`)
 - ✅ Yaptıklarım: görsel, şarkı ve videoların albümü (`feature/gallery`)
 - ✅ Müzikli video (`feature/music-video`)
-- Paylaş düğmesi (`feature/share`)
+- ✅ Paylaş düğmesi (`feature/share`)
 - Ana ekrana ekleme ve çevrimdışı açılış (`feature/pwa`)
