@@ -145,6 +145,13 @@ export const EN = {
   'Bu görsel artık tarayıcında yok.': 'This image is no longer in your browser.',
   Kaydet: 'Save',
   Paylaş: 'Share',
+  Tamam: 'OK',
+  'Siteyi ana ekrana ekle': 'Add the site to the home screen',
+  "Siteyi Safari'de aç.": 'Open the site in Safari.',
+  "Safari'nin Paylaş düğmesine bas (kutudan çıkan yukarı ok).": 'Tap the Share button in Safari (an arrow coming up out of a box).',
+  '“Ana Ekrana Ekle”yi seç.': 'Choose “Add to Home Screen”.',
+  'Simgeden açılan MehburAI boş başlar: buradaki sohbetlerin orada görünmez, silinmez de.':
+    'MehburAI opened from the icon starts empty: your chats here won’t show there, and they won’t be deleted either.',
   'Hazırlanıyor…': 'Getting ready…',
   'Hazır, paylaş': 'Ready, share',
   'Bu tarayıcı paylaşamadı.': 'This browser couldn’t share it.',

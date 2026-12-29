@@ -104,6 +104,12 @@ plana çevirir (`worker/src/film.js`): arkada ne var, önde ne var, nasıl harek
 Yürüyen dört ayaklı hayvan ayrı çalışır: `site/js/walk.js` hayvanı kukla gibi eklemlerinden büker. Çizim modeli onu
 `worker/src/pose.js` içindeki örnek duruşta çizer; eklemlerin yeri bu duruştan bilindiği için ikisi birlikte değişir.
 
+## Ana ekran ve çevrimdışı
+
+`site/manifest.webmanifest` sitenin ana ekrandaki adını ve simgesini söyler. `site/sw.js` internet varken her dosyayı
+internetten alır, yokken son saklanan kopyayı açar. `site/` içine yeni bir dosya eklenince `sw.js` listesine de yazılır;
+unutulursa test söyler. Bilgisayardaki denemede (`localhost`) kapalıdır.
+
 ## Diller
 
 Türkçe yazılar HTML'de ve `site/js/app.js` içinde durur, İngilizceleri `site/js/i18n.js` sözlüğündedir. Yeni bir yazı

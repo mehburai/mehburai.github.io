@@ -888,6 +888,28 @@ const openGallery = createGallery({
 });
 $('open-gallery').addEventListener('click', openGallery);
 $('clear-chats').addEventListener('click', clearChats);
+// Siteyi telefona ekleme. Android'de tarayıcının kendi kutusu açılır; iPhone'da site bunu yapamaz, nasıl yapılacağı yazar.
+const install = $('install');
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1);
+let installer;
+install.hidden = !apple || navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+window.addEventListener('beforeinstallprompt', (event) => {
+  if (!touch.matches) return;
+  event.preventDefault();
+  installer = event;
+  install.hidden = false;
+});
+window.addEventListener('appinstalled', () => (install.hidden = true));
+install.addEventListener('click', () => {
+  if (!installer) return $('install-help').showModal();
+  installer.prompt();
+  // Bu kutu yalnızca bir kez açılabilir.
+  installer = undefined;
+  install.hidden = true;
+});
+// İnternet yokken de açılsın (sw.js). Bilgisayardaki denemede kapalıdır.
+if (location.hostname !== 'localhost') navigator.serviceWorker?.register('/sw.js').catch(() => {});
+
 $('open-compare').addEventListener('click', () => $('compare').showModal());
 
 menu.addEventListener('click', openMenu);
