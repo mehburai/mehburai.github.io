@@ -82,8 +82,8 @@ Hazır video modeli kullanılmaz (ücretsiz olanı yok); resimler bir kez çizil
 plana çevirir (`worker/src/film.js`): arkada ne var, önde ne var, nasıl hareket ediyor, hangi efekt var. Sonra
 `site/js/film.js` planı oynatır:
 
-- **Uzay** (`site/js/space.js`): Kara delik ve yıldızlar formülle çizilir. Yalnızca onlar istenirse
-  (`readyPlan`) yapay zekaya sorulmaz: haktan düşmez, site doluyken de çalışır. Işığın kara delik
+- **Uzay** (`site/js/space.js`, `site/js/scenes.js`): Kara delik, Güneş Sistemi, süpernova, solucan deliği ve yıldızlar
+  formülle çizilir. Yalnızca onlar istenirse (`site/js/ready.js`) API'ye gidilmez: haktan düşmez, site doluyken de çalışır. Işığın kara delik
   yanında nasıl büküldüğü bir kez hesaplanıp tabloda tutulur. Gezegenin haritası küreye sarılır, galaksi döndürülür.
 - **Öndeki şey**: Düz yeşil zeminde çizilir (yeşil şeyler mavi zeminde), zemini silinir ve `MOVES` listesindeki
   hareketlerden biriyle oynatılır. Tekerleklerin yerini ve şeyin hangi yöne baktığını yapay zeka resme bakarak söyler.

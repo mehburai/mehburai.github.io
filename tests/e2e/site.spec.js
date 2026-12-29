@@ -259,11 +259,11 @@ test.describe('hatalar', () => {
     let share = 0.9;
     await mockQuota(page, () => ({ share, left: { chat: share * 1000, image: Math.floor(share * 69), song: 5, video: 4 } }));
     await mockApi(page, full('Merhaba!'), fail('site_limit', 429));
-    const videos = [];
+    // Kara delik için API'ye gidilmez.
+    let videos = 0;
     await page.route('http://localhost:8787/api/video', (route) => {
-      videos.push(route.request().postDataJSON().prompt);
-      const film = { backdrop: 'hole', move: 'none', effect: 'none', look: 'none', flip: false, wheels: [], flows: [] };
-      return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ film }) });
+      videos += 1;
+      return route.abort();
     });
     await page.goto('/');
     const quota = page.locator('#quota');
@@ -289,7 +289,7 @@ test.describe('hatalar', () => {
     await expect(page.getByText(/^Site bugünlük doldu\. Saat \d\d:\d\d olunca/)).toBeVisible();
     await page.getByRole('button', { name: 'Kara delik videosu yap' }).click();
     await expect(chat(page).getByRole('img', { name: 'Kara delik' })).toBeVisible();
-    expect(videos).toEqual(['Kara delik']);
+    expect(videos).toBe(0);
   });
 
   test('kalan hak öğrenilemezse gösterge çıkmaz, sohbet çalışır', async ({ page }) => {
@@ -870,6 +870,9 @@ test.describe('artı düğmesi', () => {
 
   for (const [prompt, film, parts] of [
     ['kara delik', { backdrop: 'hole' }],
+    ['güneş sistemi', { backdrop: 'solar' }],
+    ['süpernova', { backdrop: 'nova' }],
+    ['solucan deliği', { backdrop: 'wormhole' }],
     ['uzayda roket', { backdrop: 'stars', move: 'rocket', effect: 'meteors' }, ['subject']],
     ['halkalı gezegen', { backdrop: 'planet', look: 'rings' }, ['place']],
     ['güneş', { backdrop: 'planet', look: 'glow' }, ['place']],
@@ -942,8 +945,8 @@ test.describe('artı düğmesi', () => {
     const right = await page.locator('.topbar').evaluate((node) => node.getBoundingClientRect().right);
     expect(right).toBeLessThanOrEqual(page.viewportSize().width);
     await page.getByRole('radio', { name: 'Eski film' }).check();
-    await ask(page, 'kara delik');
-    const canvas = chat(page).getByRole('img', { name: 'kara delik', exact: true });
+    await ask(page, 'ışığı yutan delik');
+    const canvas = chat(page).getByRole('img', { name: 'ışığı yutan delik', exact: true });
     await expect(canvas).toBeVisible();
     const first = await snapshot(canvas);
     await expect.poll(() => snapshot(canvas)).not.toBe(first);
@@ -951,11 +954,11 @@ test.describe('artı düğmesi', () => {
 
     await choose(page, 'Video yap');
     await expect(page.getByRole('radio', { name: 'Otomatik' })).toBeChecked();
-    await ask(page, 'Sinematik kara delik');
-    await expect(chat(page).getByRole('img', { name: 'Sinematik kara delik' })).toBeVisible();
+    await ask(page, 'Sinematik delik');
+    await expect(chat(page).getByRole('img', { name: 'Sinematik delik' })).toBeVisible();
     expect(bodies).toEqual([
-      { prompt: 'kara delik', style: 'retro' },
-      { prompt: 'Sinematik kara delik', style: 'cinematic' },
+      { prompt: 'ışığı yutan delik', style: 'retro' },
+      { prompt: 'Sinematik delik', style: 'cinematic' },
     ]);
     expect(errors).toEqual([]);
   });

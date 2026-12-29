@@ -1,5 +1,4 @@
 import { errorResponse, readJson, TOO_LONG, withLimit } from './chat.js';
-import { readyPlan } from './film.js';
 import { isFlagged } from './image.js';
 import { drawAnimal, drawBackdrop, drawSubject, facesLeft, findFlows, findWheels, isSuitable, planVideo } from './model.js';
 import { videoStyle } from './style.js';
@@ -13,9 +12,6 @@ export async function handleVideo(request, env) {
   // Video isteği de bir mesajdır; aynı kurallarla denetlenir.
   const parsed = parseMessages({ messages: [{ role: 'user', content: body?.prompt }] });
   if (!parsed.ok) return errorResponse(parsed.error);
-
-  const ready = readyPlan(parsed.messages[0].content);
-  if (ready) return send({ film: filmOf(ready) });
 
   const style = videoStyle(body.style);
   return withLimit(request, env, 'video', async (release) => {

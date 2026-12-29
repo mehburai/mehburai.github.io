@@ -5,6 +5,7 @@ import { createFilm } from './film.js';
 import { lang, setLang, t } from './i18n.js';
 import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
+import { readyFilm } from './ready.js';
 import { imageFormats, songFormats, videoFormats } from './save.js';
 import { arrange, forgetSongs, songText, songUrl } from './song.js';
 import { createStore } from './storage.js';
@@ -14,8 +15,8 @@ import { createWalk } from './walk.js';
 const COUNTER_FROM = MAX_MESSAGE - 200;
 // Tekrar denemenin işe yaramayacağı durumlar.
 const FINAL = {
-  user_limit: 'Bugünlük hakkın bitti. Saat {0} olunca yenilenir. Kara delik videosu yine de yapabilirsin.',
-  site_limit: 'Site bugünlük doldu. Saat {0} olunca yenilenir. Kara delik videosu yine de yapabilirsin.',
+  user_limit: 'Bugünlük hakkın bitti. Saat {0} olunca yenilenir. Kara delik gibi uzay videolarını yine de yapabilirsin.',
+  site_limit: 'Site bugünlük doldu. Saat {0} olunca yenilenir. Kara delik gibi uzay videolarını yine de yapabilirsin.',
   unsafe: 'Bunu çizemem. Başka bir şey dene.',
   unsafe_song: 'Bunun şarkısını yapamam. Başka bir şey dene.',
   unsafe_video: 'Bunun videosunu yapamam. Başka bir şey dene.',
@@ -111,7 +112,8 @@ async function answer(chatId) {
       const song = await writeSong({ prompt, signal: run.controller.signal });
       Object.assign(reply, { content: songText(song), song: { id: crypto.randomUUID(), ...song } });
     } else if (video) {
-      const { film, pictures } = await makeVideo({ prompt, style, signal: run.controller.signal });
+      const ready = readyFilm(prompt);
+      const { film, pictures } = ready ? { film: ready, pictures: {} } : await makeVideo({ prompt, style, signal: run.controller.signal });
       Object.assign(reply, { content: prompt, video: { film, style } });
       for (const [part, picture] of Object.entries(pictures)) {
         reply.video[part] = crypto.randomUUID();
@@ -373,7 +375,7 @@ function noteText(elsewhere) {
   }
   if (drawing) return ['Yapay zeka bazen yanlış çizer. Bir görsel yaklaşık 14 mesajlık hak kullanır.'];
   if (singing) return ['Sözleri ve melodiyi yapay zeka yazar, çalgıları tarayıcın çalar. Yaklaşık 4 mesajlık hak kullanır.'];
-  if (filming) return ['Bir video yaklaşık 30 mesajlık hak kullanır. Kara delik videosu haktan düşmez.'];
+  if (filming) return ['Bir video yaklaşık 30 mesajlık hak kullanır. Kara delik, solucan deliği, süpernova ve Güneş Sistemi sınırsızdır.'];
   return ['Mesajların internetteki bir servise gider, özel bilgi yazma.'];
 }
 

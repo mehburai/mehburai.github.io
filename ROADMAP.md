@@ -73,7 +73,7 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 
 ## v1.2.0: Ara fazlar
 - ✅ Kalan hak göstergesi (`feature/quota-meter`)
-- Yapay zekasız uzay sahneleri: Güneş Sistemi, patlayan yıldız, solucan deliği (`feature/space-scenes`)
+- ✅ Yapay zekasız uzay sahneleri: Güneş Sistemi, patlayan yıldız, solucan deliği (`feature/space-scenes`)
 - Yaptıklarım: görsel, şarkı ve videoların albümü (`feature/gallery`)
 - Müzikli video (`feature/music-video`)
 - Paylaş düğmesi (`feature/share`)
