@@ -456,7 +456,12 @@ function songElement(song) {
   return figure;
 }
 
-// Kaydet düğmesi; basınca dosya türleri açılır. first: aynı sıradaki öteki düğmeler, onBusy: dosya hazırlanırken ne olacağı.
+// Paylaşılacak dosya. Yalnızca her uygulamanın açtığı türler; formats listelerinin ilki bunlardan biridir.
+const SHARED = { jpg: 'image/jpeg', mp3: 'audio/mpeg', mp4: 'video/mp4', webm: 'video/webm' };
+const sharedFile = (type, parts = []) => new File(parts, `mehburai.${type}`, { type: SHARED[type] });
+const canShare = (type) => Boolean(SHARED[type] && navigator.canShare?.({ files: [sharedFile(type)] }));
+
+// Kaydet ve (cihaz yapabiliyorsa) Paylaş düğmeleri. Kaydet'e basınca dosya türleri açılır. first: aynı sıradaki öteki düğmeler, onBusy: dosya hazırlanırken ne olacağı.
 function saveElement(formats, { first = [], onBusy = () => {} } = {}) {
   const box = element('div', 'save');
   const button = element('button', 'button outline small', t('Kaydet'));
@@ -469,6 +474,35 @@ function saveElement(formats, { first = [], onBusy = () => {} } = {}) {
     button.setAttribute('aria-expanded', String(on));
   };
   open(false);
+  const share = element('button', 'button outline small', t('Paylaş'));
+  share.type = 'button';
+  const working = (on) => {
+    if (on) open(false);
+    button.disabled = share.disabled = on;
+    onBusy(on);
+  };
+  let ready;
+  share.addEventListener('click', async () => {
+    const [{ type, make }] = formats;
+    const fresh = !ready;
+    if (fresh) {
+      working(true);
+      share.textContent = t('Hazırlanıyor…');
+      ready = await make().then((blob) => sharedFile(type, [blob]), () => undefined);
+      working(false);
+      if (!ready) return void (share.textContent = t('Bu tarayıcı paylaşamadı.'));
+      // Bu sırada başka sohbete geçildiyse paylaşma ekranı aniden açılmasın.
+      if (!share.isConnected) return;
+    }
+    try {
+      share.textContent = t('Paylaş');
+      await navigator.share({ files: [ready] });
+    } catch ({ name }) {
+      // Paylaşma ekranı yalnızca yeni basılan düğmeyle açılır. Hazırlık uzun sürdüyse bir kez daha basmak gerekir.
+      if (fresh && name === 'NotAllowedError') share.textContent = t('Hazır, paylaş');
+      else if (!['AbortError', 'InvalidStateError'].includes(name)) share.textContent = t('Bu tarayıcı paylaşamadı.');
+    }
+  });
   button.addEventListener('click', () => {
     open(options.hidden);
     // Mesajın altında açılan türler ekranın dışında kalmasın.
@@ -478,10 +512,8 @@ function saveElement(formats, { first = [], onBusy = () => {} } = {}) {
     const option = element('button', 'button outline small', silent ? `${type.toUpperCase()} (${t('sessiz')})` : type.toUpperCase());
     option.type = 'button';
     option.addEventListener('click', async () => {
-      open(false);
-      button.disabled = true;
+      working(true);
       button.textContent = t('Kaydediliyor…');
-      onBusy(true);
       try {
         const link = element('a');
         link.href = URL.createObjectURL(await make());
@@ -492,13 +524,12 @@ function saveElement(formats, { first = [], onBusy = () => {} } = {}) {
       } catch {
         button.textContent = t('Bu tarayıcı kaydedemedi.');
       }
-      onBusy(false);
-      button.disabled = false;
+      working(false);
     });
     options.append(option);
   }
   const row = element('div', 'actions');
-  row.append(...first, button);
+  row.append(...first, button, ...(canShare(formats[0].type) ? [share] : []));
   box.append(row, options);
   return box;
 }

@@ -144,6 +144,10 @@ export const EN = {
   'Eklediğin fotoğraf': 'Photo you added',
   'Bu görsel artık tarayıcında yok.': 'This image is no longer in your browser.',
   Kaydet: 'Save',
+  Paylaş: 'Share',
+  'Hazırlanıyor…': 'Getting ready…',
+  'Hazır, paylaş': 'Ready, share',
+  'Bu tarayıcı paylaşamadı.': 'This browser couldn’t share it.',
   'Bu dosya çok büyük. En çok 100 MB olabilir.': 'This file is too large. The limit is 100 MB.',
   'Bu dosya açılamadı. JPG ya da PNG dene.': 'Couldn’t open this file. Try a JPG or PNG.',
   'Bu dosya açılamadı. Bozuk ya da şifreli olabilir.':

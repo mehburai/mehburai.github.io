@@ -1025,6 +1025,53 @@ test.describe('artı düğmesi', () => {
     expect(errors).toEqual([]);
   });
 
+  // answers: paylaşma ekranının sırayla vereceği hatalar; boşsa paylaşılır.
+  const mockShare = (page, ...answers) =>
+    page.addInitScript((list) => {
+      window.shared = [];
+      navigator.canShare = ({ files }) => files.length > 0;
+      navigator.share = async ({ files: [file] }) => {
+        const name = list.shift();
+        if (name) throw new DOMException('', name);
+        window.shared.push([file.name, file.type, file.size > 1000]);
+      };
+    }, answers);
+
+  test('video hazırlanır, ikinci basışta paylaşılır', async ({ page }) => {
+    test.setTimeout(60_000);
+    await mockShare(page, 'NotAllowedError', 'AbortError');
+    await page.goto('/');
+    await choose(page, 'Video yap');
+    await ask(page, 'kara delik');
+    const button = (name) => chat(page).getByRole('button', { name, exact: true });
+    await button('Paylaş').click();
+    await expect(button('Hazırlanıyor…')).toBeDisabled();
+    await expect(button('Kaydet')).toBeDisabled();
+    await button('Hazır, paylaş').click({ timeout: 40_000 });
+    // Vazgeçilirse hata yazmaz; hazır dosya yeniden kaydedilmeden paylaşılır.
+    await button('Paylaş').click();
+    await expect.poll(() => page.evaluate(() => window.shared)).toEqual([[expect.stringMatching(/^mehburai\.(mp4|webm)$/), expect.stringMatching(/^video\//), true]]);
+    await expect(button('Paylaş')).toBeEnabled();
+  });
+
+  test('dosya paylaşamayan tarayıcıda Paylaş düğmesi çıkmaz, bozulursa söylenir', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.addInitScript(() => (navigator.canShare = () => false));
+    await mockSong(page);
+    await page.goto('/');
+    await choose(page, 'Şarkı yap');
+    await ask(page, 'tilki');
+    await expect(chat(page).getByRole('button', { name: 'Kaydet' })).toBeVisible({ timeout: 20_000 });
+    await expect(chat(page).getByRole('button', { name: 'Paylaş' })).toHaveCount(0);
+
+    await mockShare(page, 'DataError');
+    await page.reload();
+    await openSidebar(page);
+    await page.locator('.chat').click();
+    await chat(page).getByRole('button', { name: 'Paylaş' }).click({ timeout: 20_000 });
+    await expect(chat(page).getByRole('button', { name: 'Bu tarayıcı paylaşamadı.' })).toBeVisible({ timeout: 20_000 });
+  });
+
   test('videoya müzik eklenir, birlikte çalar ve durur, sesli kaydedilir, hatırlanır, kaldırılır', async ({ page }) => {
     test.setTimeout(90_000);
     const errors = [];
