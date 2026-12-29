@@ -1347,3 +1347,50 @@ test.describe('indirme ve sayfa', () => {
     expect(sitemap).toContain('<loc>https://mehburai.github.io/</loc>');
   });
 });
+
+test.describe('ana ekran ve çevrimdışı', () => {
+  test('iPhone’da nasıl ekleneceği yazar, ana ekrandan açılınca düğme çıkmaz', async ({ browser }) => {
+    const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1';
+    const page = await browser.newPage({ userAgent, viewport: { width: 390, height: 844 }, locale: 'tr-TR', serviceWorkers: 'block' });
+    await page.goto('http://localhost:5500/');
+    await openSidebar(page);
+    await page.getByRole('button', { name: 'Siteyi ana ekrana ekle' }).click();
+    await expect(page.getByRole('dialog').getByText('“Ana Ekrana Ekle”yi seç.')).toBeVisible();
+    await page.getByRole('button', { name: 'Tamam' }).click();
+    await page.addInitScript(() => (navigator.standalone = true));
+    await page.reload();
+    await expect(page.locator('#install')).toBeHidden();
+    await page.close();
+  });
+
+  test('internet yokken site açılır, eski sohbet okunur, uzay videosu yapılır', async ({ browser }) => {
+    test.setTimeout(60_000);
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'tr-TR', serviceWorkers: 'allow' });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      const messages = [{ role: 'user', content: 'merhaba' }, { role: 'assistant', content: 'Eski cevap' }];
+      if (!localStorage['mehburai.chats.v1']) localStorage['mehburai.chats.v1'] = JSON.stringify([{ id: '1', title: 'Eski', updatedAt: 1, messages }]);
+    });
+    await page.goto('http://localhost:5500/');
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      while (!navigator.serviceWorker.controller) await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    // Deneme sunucusu (Vite) sayfaya kendi dosyasını ekler; o listede olmadığı için ilk kullanımda saklanır.
+    await page.reload();
+    await expect(page.locator('.chat')).toBeVisible();
+    await context.setOffline(true);
+    await page.reload();
+    await page.locator('.chat').click({ timeout: 10_000 });
+    await expect(page.getByText('Eski cevap')).toBeVisible();
+    await page.locator('#plus').click();
+    await page.getByRole('button', { name: 'Video yap', exact: true }).click();
+    await ask(page, 'kara delik');
+    await expect(chat(page).locator('.video canvas')).toBeVisible({ timeout: 20_000 });
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+});

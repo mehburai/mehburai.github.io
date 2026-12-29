@@ -11,6 +11,7 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Sol bölüme “Yaptıklarım” geldi: bütün görseller, şarkılar ve videolar tek albümde durur, dokununca açılır.
 - Videoya müzik eklenebilir: yapılan bir şarkının nakaratı videoyla birlikte çalar ve sesli kaydedilir.
 - "Paylaş" düğmesi: görsel, şarkı ve video telefondaki paylaşma ekranıyla doğrudan bir uygulamaya gönderilir.
+- Site telefonun ana ekranına eklenebilir; internet yokken de açılır, eski sohbetler okunur ve uzay videoları yapılır.
 
 ## [1.1.0] - 2026-12-29
 
