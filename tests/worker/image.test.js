@@ -24,7 +24,7 @@ describe('handleImage', () => {
   };
 
   beforeEach(() => {
-    limiter = { consume: vi.fn().mockResolvedValue({ ok: true }), release: vi.fn().mockResolvedValue() };
+    limiter = { consume: vi.fn().mockResolvedValue({ ok: true }), release: vi.fn().mockResolvedValue(), close: vi.fn().mockResolvedValue() };
     // Sırayla: istek kontrolü, çizim, resim kontrolü.
     replies = { check: say('OK: a cat in space'), picture: { image: '/9j/AAAA' }, review: say('YES') };
     env = {

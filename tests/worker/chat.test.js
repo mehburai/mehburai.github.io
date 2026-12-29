@@ -14,7 +14,7 @@ describe('handleChat', () => {
   let limiter;
   let env;
   beforeEach(() => {
-    limiter = { consume: vi.fn().mockResolvedValue({ ok: true }), release: vi.fn().mockResolvedValue() };
+    limiter = { consume: vi.fn().mockResolvedValue({ ok: true }), release: vi.fn().mockResolvedValue(), close: vi.fn().mockResolvedValue() };
     env = {
       AI: { run: vi.fn(async () => new Response('data: [DONE]\n\n').body) },
       LIMITER: { getByName: () => limiter },
@@ -86,6 +86,7 @@ describe('handleChat', () => {
     env.AI.run.mockRejectedValue(new Error('4006: you have used up your daily free allocation'));
     const res = await handleChat(post([u('selam')]), env);
     expect([res.status, await res.json()]).toEqual([429, { error: 'site_limit' }]);
+    expect(limiter.close).toHaveBeenCalledOnce();
   });
 
   it('sayaç bozulursa 502 döner, modeli çağırmaz', async () => {
@@ -137,6 +138,14 @@ describe('Worker', () => {
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
     expect(res.headers.get('Access-Control-Allow-Methods')).toContain('POST');
     expect(res.headers.get('Access-Control-Allow-Headers')).toBe('Content-Type');
+  });
+
+  it('kalan hakkı yalnızca izinli siteye söyler', async () => {
+    const res = await send({ headers: { Origin: ORIGIN } }, '/api/quota');
+    expect([res.status, res.headers.get('Access-Control-Allow-Origin'), res.headers.get('Cache-Control')]).toEqual([200, ORIGIN, 'no-store']);
+    expect(Object.keys((await res.json()).left)).toEqual(['chat', 'image', 'song', 'video']);
+    expect((await send({}, '/api/quota')).status).toBe(403);
+    expect((await send({ method: 'POST', headers: { Origin: ORIGIN } }, '/api/quota')).status).toBe(405);
   });
 
   it('GET 405, başka yol 404 döner', async () => {

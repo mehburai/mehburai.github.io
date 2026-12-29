@@ -96,6 +96,14 @@ async function ask(page, text) {
   await input(page).press('Enter');
 }
 
+// Kalan hak her sayfa açılışında sorulur; testler gerçek API'ye gitmesin.
+const QUOTA = { share: 0.9, left: { chat: 900, image: 62, song: 205, video: 29 } };
+const mockQuota = (page, quota = QUOTA) =>
+  page.route('http://localhost:8787/api/quota', (route) =>
+    route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(typeof quota === 'function' ? quota() : quota) }),
+  );
+test.beforeEach(({ page }) => mockQuota(page));
+
 test.describe('sohbet', () => {
   test('örnek soru gönderilir, cevap gelir ve yenileyince sohbet durur', async ({ page }) => {
     const errors = [];
@@ -235,8 +243,8 @@ test.describe('sohbet', () => {
 
 test.describe('hatalar', () => {
   for (const [code, text] of [
-    ['user_limit', 'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.'],
-    ['site_limit', 'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.'],
+    ['user_limit', 'Bugünlük hakkın bitti. Saat '],
+    ['site_limit', 'Site bugünlük doldu. Saat '],
   ]) {
     test(`${code}: hakkın bittiği yazar`, async ({ page }) => {
       await mockApi(page, fail(code, 429));
@@ -246,6 +254,52 @@ test.describe('hatalar', () => {
       await expect(retryButton(page)).toBeHidden();
     });
   }
+
+  test('kalan hak seçili işe göre yazar, her cevaptan sonra yenilenir, bitince saat ve kara delik çıkar', async ({ page }) => {
+    let share = 0.9;
+    await mockQuota(page, () => ({ share, left: { chat: share * 1000, image: Math.floor(share * 69), song: 5, video: 4 } }));
+    await mockApi(page, full('Merhaba!'), fail('site_limit', 429));
+    const videos = [];
+    await page.route('http://localhost:8787/api/video', (route) => {
+      videos.push(route.request().postDataJSON().prompt);
+      const film = { backdrop: 'hole', move: 'none', effect: 'none', look: 'none', flip: false, wheels: [], flows: [] };
+      return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ film }) });
+    });
+    await page.goto('/');
+    const quota = page.locator('#quota');
+    await expect(quota).toHaveText('Kalan: ~900 mesaj');
+    await page.getByRole('button', { name: /^Dosya ekle, görsel/ }).click();
+    await page.getByRole('button', { name: 'Görsel oluştur', exact: true }).click();
+    await expect(quota).toHaveText('Kalan: ~62 görsel');
+    await page.getByRole('button', { name: 'Kaldır' }).click();
+    share = 0.1;
+    await ask(page, 'selam');
+    await expect(quota).toHaveText('Kalan: ~100 mesaj');
+    await expect(quota).toHaveClass(/low/);
+    share = 0.005;
+    await page.reload();
+    await expect(quota).toHaveText('Kalan: ~5 mesaj');
+    await page.getByRole('button', { name: /^Dosya ekle, görsel/ }).click();
+    await page.getByRole('button', { name: 'Görsel oluştur', exact: true }).click();
+    await expect(quota).toHaveText('Kalan: 0 görsel');
+    await page.getByRole('button', { name: 'Kaldır' }).click();
+    share = 0;
+    await ask(page, 'yine selam');
+    await expect(quota).toHaveText(/^Yenilenme: \d\d:\d\d$/);
+    await expect(page.getByText(/^Site bugünlük doldu\. Saat \d\d:\d\d olunca/)).toBeVisible();
+    await page.getByRole('button', { name: 'Kara delik videosu yap' }).click();
+    await expect(chat(page).getByRole('img', { name: 'Kara delik' })).toBeVisible();
+    expect(videos).toEqual(['Kara delik']);
+  });
+
+  test('kalan hak öğrenilemezse gösterge çıkmaz, sohbet çalışır', async ({ page }) => {
+    await page.route('http://localhost:8787/api/quota', (route) => route.fulfill({ status: 404 }));
+    await mockApi(page, full('Merhaba!'));
+    await page.goto('/');
+    await ask(page, 'selam');
+    await expect(chat(page).getByText('Merhaba!')).toBeVisible();
+    await expect(page.locator('#quota')).toBeHidden();
+  });
 
   for (const [name, reply] of [
     ['internet yoksa', 'offline'],
@@ -543,7 +597,7 @@ test.describe('artı düğmesi', () => {
 
   for (const [error, status, text] of [
     ['unsafe', 422, 'Bunu çizemem. Başka bir şey dene.'],
-    ['user_limit', 429, 'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.'],
+    ['user_limit', 429, 'Bugünlük hakkın bitti. Saat '],
   ]) {
     test(`${error}: neden çizilmediği yazar, tekrar denenmez`, async ({ page }) => {
       await mockImage(page, fail(error, status));
@@ -937,7 +991,7 @@ test.describe('artı düğmesi', () => {
 
   for (const [error, status, text] of [
     ['unsafe', 422, 'Bunun videosunu yapamam. Başka bir şey dene.'],
-    ['user_limit', 429, 'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.'],
+    ['user_limit', 429, 'Bugünlük hakkın bitti. Saat '],
   ]) {
     test(`video ${error}: nedeni yazar, tekrar denenmez`, async ({ page }) => {
       await page.route(VIDEO_API, (route) =>

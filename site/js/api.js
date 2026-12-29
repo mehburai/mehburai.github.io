@@ -73,6 +73,17 @@ export async function makeVideo({ prompt, style, signal }) {
   }
 }
 
+// Bugün kalan hak: { share: 0-1, left: { chat, image, song, video } }. Öğrenilemezse undefined döner, site onsuz da çalışır.
+export async function readQuota() {
+  try {
+    const response = await fetch(`${API_URL}/api/quota`);
+    const quota = await response.json();
+    return typeof quota?.share === 'number' && quota.left ? quota : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function toBlob(base64) {
   return new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], { type: 'image/jpeg' });
 }
