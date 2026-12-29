@@ -963,6 +963,68 @@ test.describe('artı düğmesi', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Yaptıklarım albümü: süzer, büyütür, oynatır, sohbete götürür, silinen sohbetinki gider', async ({ page }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    await mockImage(page);
+    await mockSong(page);
+    await page.goto('/');
+    const openGallery = async () => {
+      await openSidebar(page);
+      await page.getByRole('button', { name: 'Yaptıklarım' }).click();
+    };
+    const gallery = page.getByRole('dialog', { name: 'Yaptıklarım' });
+    const cards = gallery.getByRole('listitem');
+    await openGallery();
+    await expect(gallery.getByText('Burada henüz bir şey yok.')).toBeVisible();
+    await gallery.getByRole('button', { name: 'Kapat' }).click();
+    await page.keyboard.press('Escape');
+
+    await choose(page, 'Görsel oluştur');
+    await ask(page, 'mavi ejderha');
+    await expect(chat(page).getByRole('img', { name: 'mavi ejderha' })).toBeVisible();
+    await choose(page, 'Şarkı yap');
+    await ask(page, 'tilki');
+    await expect(chat(page).locator('audio')).toBeVisible({ timeout: 20_000 });
+    await openSidebar(page);
+    await page.getByRole('button', { name: 'Yeni sohbet' }).click();
+    await choose(page, 'Video yap');
+    await ask(page, 'kara delik');
+    await expect(chat(page).getByRole('img', { name: 'kara delik' })).toBeVisible();
+
+    await openGallery();
+    await expect(cards.getByRole('button')).toHaveCount(3);
+    await expect(gallery.locator('[data-kind=video] img')).toBeVisible({ timeout: 15_000 });
+    await expect(gallery.locator('[data-kind=image] img')).toBeVisible();
+    const overflow = await gallery.evaluate((node) => node.scrollWidth - node.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await gallery.getByRole('radio', { name: 'Şarkı' }).check();
+    await expect(cards).toHaveCount(1);
+    await gallery.getByRole('button', { name: 'Şarkı: Tilki Şarkısı' }).click();
+    await expect(gallery.locator('audio')).toBeVisible({ timeout: 20_000 });
+    await gallery.getByRole('button', { name: 'Geri' }).click();
+    await expect(gallery.getByRole('button', { name: 'Şarkı: Tilki Şarkısı' })).toBeFocused();
+    await gallery.getByRole('radio', { name: 'Tümü' }).check();
+    await gallery.getByRole('button', { name: 'Video: kara delik' }).click();
+    const canvas = gallery.getByRole('img', { name: 'kara delik' });
+    const first = await snapshot(canvas);
+    await expect.poll(() => snapshot(canvas)).not.toBe(first);
+    await gallery.getByRole('button', { name: 'Geri' }).click();
+    await gallery.getByRole('button', { name: 'Görsel: mavi ejderha' }).click();
+    await gallery.getByRole('button', { name: 'Sohbete git' }).click();
+    await expect(gallery).toBeHidden();
+    await expect(chat(page).getByRole('img', { name: 'mavi ejderha' })).toBeVisible();
+
+    await openSidebar(page);
+    await page.getByRole('button', { name: '“kara delik” sohbetini sil' }).click();
+    await page.getByRole('button', { name: 'Sil', exact: true }).click();
+    await expect(chatItem(page, 'kara delik')).toBeHidden();
+    await page.getByRole('button', { name: 'Yaptıklarım' }).click();
+    await expect(cards).toHaveCount(2);
+    expect(errors).toEqual([]);
+  });
+
   test('uzun ipucu yazı kutusuna sığar, gönderince kutu eski boyuna döner', async ({ page }) => {
     await mockVideo(page);
     await page.goto('/');

@@ -1,7 +1,8 @@
 import { ChatError, drawImage, makeVideo, readQuota, sendChat, writeSong } from './api.js';
 import { API_URL, DOWNLOAD_URL, MAX_MESSAGE } from './config.js';
+import { element, icon } from './dom.js';
 import { MAX_FILE, readFile } from './files.js';
-import { createFilm } from './film.js';
+import { createGallery } from './gallery.js';
 import { lang, setLang, t } from './i18n.js';
 import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
@@ -9,8 +10,8 @@ import { readyFilm } from './ready.js';
 import { imageFormats, songFormats, videoFormats } from './save.js';
 import { arrange, forgetSongs, songText, songUrl } from './song.js';
 import { createStore } from './storage.js';
-import { styleIn, STYLES, withStyle } from './styles.js';
-import { createWalk } from './walk.js';
+import { styleIn, STYLES } from './styles.js';
+import { loadVideo, picturesOf } from './video.js';
 
 const COUNTER_FROM = MAX_MESSAGE - 200;
 // Tekrar denemenin işe yaramayacağı durumlar.
@@ -501,9 +502,6 @@ function saveElement(formats, { first, onBusy = () => {} } = {}) {
   return box;
 }
 
-// Videonun tarayıcıda saklanan resimlerinin kimlikleri. Yazılı istekte video yalnızca true'dur.
-const picturesOf = (video) => ['animal', 'scene', 'subject', 'place'].map((part) => video?.[part]).filter(Boolean);
-
 // Video tuvale canlı çizilir; Kaydet, birkaç saniyesini video dosyası yapar.
 function videoElement(video, alt) {
   const figure = element('div', 'video');
@@ -513,17 +511,11 @@ function videoElement(video, alt) {
   return figure;
 
   async function startVideo() {
-    const blobs = await Promise.all(picturesOf(video).map((id) => images.get(id)));
-    if (blobs.includes(undefined)) return void (status.textContent = t('Bu görsel artık tarayıcında yok.'));
+    const make = await loadVideo(video);
+    if (!make) return void (status.textContent = t('Bu görsel artık tarayıcında yok.'));
     const canvas = Object.assign(element('canvas'), { width: 1280, height: 720 });
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', alt);
-    const pictures = await Promise.all(blobs.map((blob) => createImageBitmap(blob)));
-    const [subject, place] = [video.subject && pictures[0], video.place && pictures.at(-1)];
-    const make = (target, steady) =>
-      withStyle(target, video.style, pictures.length > 0, (inner) =>
-        video.film ? createFilm(inner, video.film, { subject, place, steady }) : createWalk(inner, ...pictures),
-      );
     const show = make(canvas);
 
     let playing = false;
@@ -537,9 +529,10 @@ function videoElement(video, alt) {
       // Sekme arkada kaldıysa aradaki süre atlanır, görüntü sıçramaz.
       seconds += Math.min(0.1, (now - last) / 1000);
       last = now;
-      // Ekranda görünmüyorsa çizilmez; kaydedilirken çizilir.
+      // Ekranda görünmüyorsa ya da önünde kutu açıksa çizilmez; kaydedilirken çizilir.
       const { top, bottom } = canvas.getBoundingClientRect();
-      if (saving || (bottom > 0 && top < innerHeight)) show.draw(seconds);
+      const covered = document.querySelector('dialog[open]') && !canvas.closest('dialog');
+      if (saving || (!covered && bottom > 0 && top < innerHeight)) show.draw(seconds);
       requestAnimationFrame(step);
     };
     const toggle = element('button', 'button outline small');
@@ -568,22 +561,6 @@ function typingElement(text) {
   dots.append(element('i'), element('i'), element('i'));
   box.append(dots);
   return box;
-}
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
-}
-
-function icon(d) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.appendChild(document.createElementNS(ns, 'path')).setAttribute('d', d);
-  return svg;
 }
 
 const nearEnd = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
@@ -791,6 +768,14 @@ $('stop').addEventListener('click', () => {
 examples.forEach((button) => button.addEventListener('click', () => send(button.textContent)));
 
 $('new-chat').addEventListener('click', () => show(null));
+const openGallery = createGallery({
+  dialog: $('gallery'),
+  chats: () => store.list(),
+  // Yapılan şeyin kendisi sohbettekiyle aynıdır: oynar, kaydedilir.
+  view: (message) => messageElement(message),
+  goTo: show,
+});
+$('open-gallery').addEventListener('click', openGallery);
 $('clear-chats').addEventListener('click', clearChats);
 $('open-compare').addEventListener('click', () => $('compare').showModal());
 

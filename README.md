@@ -64,6 +64,11 @@ cp node_modules/@breezystack/lamejs/dist/lamejs.js node_modules/@breezystack/lam
 cp node_modules/mediabunny/dist/bundles/mediabunny.min.mjs node_modules/mediabunny/LICENSE site/vendor/mediabunny/
 ```
 
+## Yaptıklarım
+
+Albüm (`site/js/gallery.js`) ayrı bir kopya tutmaz, yapılanları kayıtlı sohbetlerden toplar. Videoların kapağı açılışta
+sırayla çizilir; telefon aynı anda çok sayıda WebGL tuvalini kaldıramaz.
+
 ## Şarkılar
 
 API yalnızca sözleri ve notaları gönderir (`worker/src/song.js`). Çalgıları tarayıcı üretir (`site/js/song.js`), sözleri

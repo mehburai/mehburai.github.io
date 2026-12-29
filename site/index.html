@@ -36,6 +36,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         Yeni sohbet
       </button>
+      <button id="open-gallery" class="button outline" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
+        Yaptıklarım
+      </button>
 
       <nav class="history" aria-labelledby="history-title">
         <div class="history-head">
@@ -229,6 +233,33 @@
         </tbody>
       </table>
       <form method="dialog"><button class="button outline">Kapat</button></form>
+    </dialog>
+
+    <dialog id="gallery" class="gallery" aria-labelledby="gallery-title">
+      <div data-part="list">
+        <div class="gallery-head">
+          <h2 id="gallery-title">Yaptıklarım</h2>
+          <button data-part="close" class="icon-button" type="button" aria-label="Kapat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+          </button>
+        </div>
+        <div class="styles" role="radiogroup" aria-label="Göster">
+          <label><input type="radio" name="kind" value="all" checked /><span>Tümü</span></label>
+          <label><input type="radio" name="kind" value="image" /><span>Görsel</span></label>
+          <label><input type="radio" name="kind" value="song" /><span>Şarkı</span></label>
+          <label><input type="radio" name="kind" value="video" /><span>Video</span></label>
+        </div>
+        <p data-part="empty" class="muted">Burada henüz bir şey yok. Yazı kutusundaki + düğmesiyle görsel, şarkı ya da video yap.</p>
+        <ul data-part="cards" class="cards"></ul>
+        <p data-part="hint" class="muted">Yalnızca bu tarayıcıda dururlar. Bir sohbeti silersen içindekiler buradan da silinir.</p>
+      </div>
+      <div data-part="one" hidden>
+        <div class="gallery-head">
+          <button data-part="back" class="button outline small" type="button">Geri</button>
+          <button data-part="chat" class="link" type="button">Sohbete git</button>
+        </div>
+        <div data-part="item" class="item"></div>
+      </div>
     </dialog>
 
     <dialog id="confirm" aria-labelledby="confirm-text">
