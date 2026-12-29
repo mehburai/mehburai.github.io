@@ -9,6 +9,7 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 - Yazı kutusunun altında kalan hak görünür: bugün yaklaşık kaç mesaj, görsel, şarkı ya da video daha yapılabileceği. Hak bitince yenilenme saati ve hak harcamayan kara delik videosu önerilir.
 - Hak harcamayan yeni videolar geldi: Güneş Sistemi, patlayan yıldız (süpernova) ve solucan deliği. Kara delik ve yıldızlarla birlikte internete sorulmadan, tarayıcıda çizilirler.
 - Sol bölüme “Yaptıklarım” geldi: bütün görseller, şarkılar ve videolar tek albümde durur, dokununca açılır.
+- Videoya müzik eklenebilir: yapılan bir şarkının nakaratı videoyla birlikte çalar ve sesli kaydedilir.
 
 ## [1.1.0] - 2026-12-29
 

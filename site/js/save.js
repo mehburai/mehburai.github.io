@@ -69,7 +69,8 @@ async function convert(blob, format, type, options) {
   const input = new bunny.Input({ source: new bunny.BlobSource(blob), formats: bunny.ALL_FORMATS });
   const output = new bunny.Output({ format: new bunny[`${format}OutputFormat`](), target: new bunny.BufferTarget() });
   const conversion = await bunny.Conversion.init({ input, output, ...options });
-  if (!conversion.isValid) throw new Error('no conversion');
+  // Ses ya da görüntü yeni dosyaya sığmıyorsa eksik dosya verilmez.
+  if (!conversion.isValid || conversion.discardedTracks.length) throw new Error('no conversion');
   await conversion.execute();
   return new Blob([output.target.buffer], { type });
 }
@@ -102,7 +103,7 @@ export async function songFormats(wav) {
 }
 
 // song.js'in yazdığı dosya: 44 baytlık başlığın ardından sol ve sağ kanal sırayla gelir.
-function readWav(buffer) {
+export function readWav(buffer) {
   const head = new DataView(buffer);
   return { channels: head.getUint16(22, true), rate: head.getUint32(24, true), samples: new Int16Array(buffer, 44) };
 }
@@ -124,16 +125,22 @@ async function toMp3(wav) {
   return new Blob(parts, { type: 'audio/mpeg' });
 }
 
+// Tercih sırasıyla. İlk MP4 (H.264 görüntü, AAC ses) her yerde açılır.
 const VIDEO_TYPES = {
   mp4: ['video/mp4;codecs=avc1.42E01F', 'video/mp4'],
   webm: ['video/webm;codecs=vp9', 'video/webm'],
 };
+const SOUND_TYPES = {
+  mp4: ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus', 'video/mp4'],
+  webm: ['video/webm;codecs=vp9,opus', 'video/webm'],
+};
 
 // play: videoyu oynatır ya da durdurur. make(tuval, steady): aynı videoyu başka bir tuvalde kurar, { draw(saniye), dispose }
-// döner; steady ise kalitesi sabit kalır.
-export function videoFormats(canvas, { play, make }) {
-  const [mp4, webm] = Object.values(VIDEO_TYPES).map((mimes) => mimes.find((mime) => globalThis.MediaRecorder?.isTypeSupported(mime)));
-  const recorded = (mimeType) => () => (play(true), record(canvas, mimeType));
+// döner; steady ise kalitesi sabit kalır. music: videonun müziği (music.js), yoksa undefined.
+export function videoFormats(canvas, { play, make, music }) {
+  const types = music ? SOUND_TYPES : VIDEO_TYPES;
+  const [mp4, webm] = Object.values(types).map((mimes) => mimes.find((mime) => globalThis.MediaRecorder?.isTypeSupported(mime)));
+  const recorded = (mimeType) => () => (play(true), record(canvas, mimeType, music));
   // Önce kaydedilir, sonra dosyanın türü değişir.
   const moved = (mimeType, format, type, brand) => async () => {
     const file = await convert(await recorded(mimeType)(), format, type);
@@ -143,13 +150,15 @@ export function videoFormats(canvas, { play, make }) {
   const drawn = (size, take, write) => () => (play(false), drawFrames(make, size, take).then((frames) => write(frames, size)).finally(() => play(true)));
   const pictures = (mime) => async (context) => bytesOf(await fileOf(context.canvas, mime));
   // MOV dışındaki bu türler yalnızca H.264 görüntüyle her yerde açılır.
-  const h264 = mp4 === VIDEO_TYPES.mp4[0];
+  const h264 = mp4 === types.mp4[0];
+  // Resimlerden yapılan türlerde ses olmaz.
+  const silent = Boolean(music);
   return [
     ...(mp4 ? [{ type: 'mp4', make: recorded(mp4) }] : []),
     ...(webm ? [{ type: 'webm', make: recorded(webm) }] : []),
     ...(mp4 ? [{ type: 'mov', make: moved(mp4, 'Mov', 'video/quicktime') }] : []),
     ...(mp4 || webm ? [{ type: 'mkv', make: moved(h264 || !webm ? mp4 : webm, 'Mkv', 'video/x-matroska') }] : []),
-    { type: 'avi', make: drawn(MEDIUM, pictures('image/jpeg'), toAvi) },
+    { type: 'avi', silent, make: drawn(MEDIUM, pictures('image/jpeg'), toAvi) },
     ...(h264
       ? [
           { type: 'm4v', make: moved(mp4, 'Mp4', 'video/x-m4v', 'M4V ') },
@@ -157,18 +166,27 @@ export function videoFormats(canvas, { play, make }) {
           { type: 'ts', make: moved(mp4, 'MpegTs', 'video/mp2t') },
         ]
       : []),
-    { type: 'gif', make: drawn(SMALL, pixelsOf, (frames, { width, height, delay }) => encodeGif(frames, width, height, delay)) },
-    ...(canWrite('image/webp') ? [{ type: 'webp', make: drawn(SMALL, pictures('image/webp'), toMovingWebp) }] : []),
+    { type: 'gif', silent, make: drawn(SMALL, pixelsOf, (frames, { width, height, delay }) => encodeGif(frames, width, height, delay)) },
+    ...(canWrite('image/webp') ? [{ type: 'webp', silent, make: drawn(SMALL, pictures('image/webp'), toMovingWebp) }] : []),
     // Hareketli PNG'nin uzantısı da .png'dir; .apng dosyasını çoğu program tanımaz.
-    { type: 'apng', ext: 'png', make: drawn(SMALL, pictures('image/png'), toMovingPng) },
+    { type: 'apng', ext: 'png', silent, make: drawn(SMALL, pictures('image/png'), toMovingPng) },
   ];
 }
 
 const pixelsOf = (context) => context.getImageData(0, 0, context.canvas.width, context.canvas.height).data;
 
-// Oynayan tuvali kaydeder.
-async function record(canvas, mimeType) {
+// Oynayan tuvali, varsa müziğiyle kaydeder. Safari sesi ancak düğmeye basıldığı anda açar; önünde bekleme olmamalı.
+async function record(canvas, mimeType, music) {
   const stream = canvas.captureStream(30);
+  const sound = music && new AudioContext();
+  const source = sound && new AudioBufferSourceNode(sound, { buffer: music.buffer });
+  if (sound) {
+    const out = sound.createMediaStreamDestination();
+    source.connect(out);
+    source.connect(sound.destination);
+    stream.addTrack(out.stream.getAudioTracks()[0]);
+    await sound.resume();
+  }
   const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
   const parts = [];
   recorder.addEventListener('dataavailable', ({ data }) => parts.push(data));
@@ -176,10 +194,15 @@ async function record(canvas, mimeType) {
     recorder.addEventListener('stop', resolve);
     recorder.addEventListener('error', reject);
   });
-  recorder.start();
-  setTimeout(() => recorder.stop(), VIDEO_SECONDS * 1000);
-  await stopped;
-  stream.getTracks().forEach((track) => track.stop());
+  try {
+    recorder.start();
+    source?.start();
+    setTimeout(() => recorder.state !== 'inactive' && recorder.stop(), (music?.seconds ?? VIDEO_SECONDS) * 1000);
+    await stopped;
+  } finally {
+    stream.getTracks().forEach((track) => track.stop());
+    sound?.close();
+  }
   return new Blob(parts, { type: mimeType.split(';')[0] });
 }
 

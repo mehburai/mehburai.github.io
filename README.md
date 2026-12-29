@@ -64,6 +64,12 @@ cp node_modules/@breezystack/lamejs/dist/lamejs.js node_modules/@breezystack/lam
 cp node_modules/mediabunny/dist/bundles/mediabunny.min.mjs node_modules/mediabunny/LICENSE site/vendor/mediabunny/
 ```
 
+## Müzikli video
+
+"Müzik ekle", yapılan bir şarkının nakaratını (en çok 20 saniye) videoya koyar (`site/js/music.js`). Kayıt canlıdır: 16
+saniyelik video 16 saniyede kaydedilir. AVI, GIF, WebP ve APNG sessizdir. iPhone sesi kendiliğinden başlatmazsa video durur,
+"Oynat" düğmesiyle başlar.
+
 ## Yaptıklarım
 
 Albüm (`site/js/gallery.js`) ayrı bir kopya tutmaz, yapılanları kayıtlı sohbetlerden toplar. Videoların kapağı açılışta

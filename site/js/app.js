@@ -2,10 +2,11 @@ import { ChatError, drawImage, makeVideo, readQuota, sendChat, writeSong } from 
 import { API_URL, DOWNLOAD_URL, MAX_MESSAGE } from './config.js';
 import { element, icon } from './dom.js';
 import { MAX_FILE, readFile } from './files.js';
-import { createGallery } from './gallery.js';
+import { collect, createGallery } from './gallery.js';
 import { lang, setLang, t } from './i18n.js';
 import * as images from './images.js';
 import { renderMarkdown } from './markdown.js';
+import { clipOf } from './music.js';
 import { readyFilm } from './ready.js';
 import { imageFormats, songFormats, videoFormats } from './save.js';
 import { arrange, forgetSongs, songText, songUrl } from './song.js';
@@ -115,7 +116,7 @@ async function answer(chatId) {
     } else if (video) {
       const ready = readyFilm(prompt);
       const { film, pictures } = ready ? { film: ready, pictures: {} } : await makeVideo({ prompt, style, signal: run.controller.signal });
-      Object.assign(reply, { content: prompt, video: { film, style } });
+      Object.assign(reply, { content: prompt, video: { id: crypto.randomUUID(), film, style } });
       for (const [part, picture] of Object.entries(pictures)) {
         reply.video[part] = crypto.randomUUID();
         if (store.get(chatId)) images.put(reply.video[part], picture);
@@ -455,8 +456,8 @@ function songElement(song) {
   return figure;
 }
 
-// Kaydet düğmesi; basınca dosya türleri açılır. first: aynı sıradaki öteki düğme, onBusy: dosya hazırlanırken ne olacağı.
-function saveElement(formats, { first, onBusy = () => {} } = {}) {
+// Kaydet düğmesi; basınca dosya türleri açılır. first: aynı sıradaki öteki düğmeler, onBusy: dosya hazırlanırken ne olacağı.
+function saveElement(formats, { first = [], onBusy = () => {} } = {}) {
   const box = element('div', 'save');
   const button = element('button', 'button outline small', t('Kaydet'));
   button.type = 'button';
@@ -473,8 +474,8 @@ function saveElement(formats, { first, onBusy = () => {} } = {}) {
     // Mesajın altında açılan türler ekranın dışında kalmasın.
     if (!options.hidden) options.scrollIntoView({ block: 'nearest' });
   });
-  for (const { type, ext = type, make } of formats) {
-    const option = element('button', 'button outline small', type.toUpperCase());
+  for (const { type, ext = type, silent, make } of formats) {
+    const option = element('button', 'button outline small', silent ? `${type.toUpperCase()} (${t('sessiz')})` : type.toUpperCase());
     option.type = 'button';
     option.addEventListener('click', async () => {
       open(false);
@@ -497,7 +498,7 @@ function saveElement(formats, { first, onBusy = () => {} } = {}) {
     options.append(option);
   }
   const row = element('div', 'actions');
-  row.append(...[first, button].filter(Boolean));
+  row.append(...first, button);
   box.append(row, options);
   return box;
 }
@@ -537,19 +538,98 @@ function videoElement(video, alt) {
     };
     const toggle = element('button', 'button outline small');
     toggle.type = 'button';
+    // Müzik: { song, clip } (music.js). Ses bu gizli çalardan gelir, videoyla birlikte durur.
+    let music;
+    const audio = element('audio');
+    audio.loop = true;
     const play = (on) => {
       if (on === playing) return;
       playing = on;
       toggle.textContent = on ? t('Duraklat') : t('Oynat');
       last = performance.now();
       if (on) requestAnimationFrame(step);
+      if (!music || saving) return;
+      if (on) audio.play().catch(() => play(false));
+      else audio.pause();
     };
     toggle.addEventListener('click', () => play(!playing));
+    // Başka bir şarkı açılırsa ya da telefon kilitlenirse video da durur.
+    audio.addEventListener('pause', () => music && audio.paused && !saving && play(false));
+    const onHide = () => {
+      if (!canvas.isConnected) document.removeEventListener('visibilitychange', onHide);
+      else if (document.hidden && music && !saving) play(false);
+    };
+    document.addEventListener('visibilitychange', onHide);
 
-    const onBusy = (busy) => (saving = toggle.disabled = busy);
-    status.replaceWith(canvas, saveElement(videoFormats(canvas, { play, make }), { first: toggle, onBusy }));
+    const controls = element('div', 'save');
+    const tune = element('button', 'button outline small');
+    tune.type = 'button';
+    const songs = element('div', 'formats');
+    songs.setAttribute('role', 'group');
+    songs.setAttribute('aria-label', t('Müzik'));
+    const openSongs = (on) => {
+      songs.hidden = !on;
+      tune.setAttribute('aria-expanded', String(on));
+    };
+    const onBusy = (busy) => {
+      saving = toggle.disabled = tune.disabled = busy;
+      // Kaydın kendi sesi duyulur; ikisi birden çalmasın.
+      if (busy) audio.pause();
+      else if (music) play(false);
+    };
+    const renderControls = () => {
+      openSongs(false);
+      tune.textContent = music ? `♪ ${music.song.title}` : t('Müzik ekle');
+      toggle.textContent = playing ? t('Duraklat') : t('Oynat');
+      controls.replaceChildren(saveElement(videoFormats(canvas, { play, make, music: music?.clip }), { first: [toggle, tune], onBusy }), songs);
+    };
+    const choose = (text, song) => {
+      const choice = element('button', 'button outline small', text);
+      choice.type = 'button';
+      choice.addEventListener('click', async () => {
+        await setSong(song);
+        store.setMusic(video, song);
+        // Albümden değiştirildiyse arkadaki sohbette de değişsin.
+        if (canvas.closest('dialog')) {
+          shownId = undefined;
+          render();
+        }
+        tune.focus();
+        play(true);
+      });
+      return choice;
+    };
+    tune.addEventListener('click', () => {
+      const known = collect(store.list()).filter(({ kind }) => kind === 'song');
+      songs.replaceChildren(...known.map(({ title, message }) => choose(title, message.song)));
+      if (music) songs.prepend(choose(t('Müziği kaldır')));
+      if (!songs.childElementCount) songs.append(element('p', 'muted', t('Önce + düğmesiyle bir şarkı yap, sonra buradan ekle.')));
+      openSongs(songs.hidden);
+      if (!songs.hidden) songs.scrollIntoView({ block: 'nearest' });
+    });
+    async function setSong(song) {
+      play(false);
+      openSongs(false);
+      if (music) URL.revokeObjectURL(music.clip.url);
+      music = undefined;
+      if (song) {
+        toggle.disabled = tune.disabled = true;
+        tune.textContent = t('Şarkı hazırlanıyor…');
+        try {
+          music = { song, clip: await clipOf(song) };
+          audio.src = music.clip.url;
+        } catch {
+          // Şarkı hazırlanamazsa video sessiz oynar.
+        }
+        toggle.disabled = tune.disabled = false;
+      }
+      renderControls();
+    }
+
+    status.replaceWith(canvas, controls, audio);
     show.draw(0);
-    toggle.textContent = t('Oynat');
+    renderControls();
+    if (video.music) return setSong(video.music);
     // Hareket istemeyen ziyaretçide kendiliğinden başlamaz.
     play(!matchMedia('(prefers-reduced-motion: reduce)').matches);
   }

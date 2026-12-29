@@ -1025,6 +1025,62 @@ test.describe('artı düğmesi', () => {
     expect(errors).toEqual([]);
   });
 
+  test('videoya müzik eklenir, birlikte çalar ve durur, sesli kaydedilir, hatırlanır, kaldırılır', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    await mockSong(page);
+    await page.goto('/');
+    await choose(page, 'Video yap');
+    await ask(page, 'kara delik');
+    const button = (name) => chat(page).getByRole('button', { name, exact: true });
+    await button('Müzik ekle').click();
+    await expect(chat(page).getByText('Önce + düğmesiyle bir şarkı yap')).toBeVisible();
+    await choose(page, 'Şarkı yap');
+    await ask(page, 'tilki');
+    await expect(chat(page).locator('.song audio')).toBeVisible({ timeout: 20_000 });
+
+    await button('Müzik ekle').click();
+    await button('Müzik ekle').click();
+    await button('Tilki Şarkısı').click();
+    const audio = chat(page).locator('.video audio');
+    const paused = () => audio.evaluate((node) => node.paused);
+    await expect(button('♪ Tilki Şarkısı')).toBeVisible({ timeout: 20_000 });
+    await expect.poll(paused).toBe(false);
+    // 4 satırlık nakarat: 8 ölçü, ölçüsü 1,6 sn.
+    expect(await audio.evaluate((node) => node.duration)).toBeCloseTo(12.8, 1);
+    await button('Duraklat').click();
+    expect(await paused()).toBe(true);
+    await button('Oynat').click();
+    await expect.poll(paused).toBe(false);
+
+    const video = chat(page).locator('.video');
+    await video.getByRole('button', { name: 'Kaydet' }).click();
+    await expect(video.getByRole('button', { name: 'GIF (sessiz)' })).toBeVisible();
+    const download = page.waitForEvent('download');
+    await video.getByRole('button', { name: 'WEBM', exact: true }).click();
+    const bytes = readFileSync(await (await download).path()).toString('base64');
+    const [seconds, loudest] = await page.evaluate(async (file) => {
+      const data = Uint8Array.from(atob(file), (char) => char.charCodeAt(0)).buffer;
+      const sound = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(data);
+      return [sound.duration, sound.getChannelData(0).reduce((max, value) => Math.max(max, Math.abs(value)), 0)];
+    }, bytes);
+    expect(seconds).toBeGreaterThan(11);
+    expect(loudest).toBeGreaterThan(0.2);
+
+    await page.reload();
+    await openSidebar(page);
+    await chatItem(page, 'kara delik').click();
+    await expect(button('♪ Tilki Şarkısı')).toBeVisible({ timeout: 20_000 });
+    expect(await paused()).toBe(true);
+    await button('♪ Tilki Şarkısı').click();
+    await button('Müziği kaldır').click();
+    await expect(button('Müzik ekle')).toBeVisible();
+    await expect(button('Duraklat')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('uzun ipucu yazı kutusuna sığar, gönderince kutu eski boyuna döner', async ({ page }) => {
     await mockVideo(page);
     await page.goto('/');

@@ -29,7 +29,8 @@ export function collect(chats) {
 // Videoların kapak resimleri; sayfa açıkken bir kez çizilir. Anahtar, saklanan plandır.
 const covers = new Map();
 async function coverOf(video) {
-  const key = JSON.stringify(video);
+  // Müzik kapağı değiştirmez.
+  const key = JSON.stringify({ ...video, music: undefined });
   if (!covers.has(key)) {
     const make = await loadVideo(video);
     if (!make) return undefined;
