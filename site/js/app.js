@@ -1,4 +1,4 @@
-import { ChatError, drawImage, makeVideo, sendChat, writeSong } from './api.js';
+import { ChatError, drawImage, makeVideo, readQuota, sendChat, writeSong } from './api.js';
 import { API_URL, DOWNLOAD_URL, MAX_MESSAGE } from './config.js';
 import { MAX_FILE, readFile } from './files.js';
 import { createFilm } from './film.js';
@@ -14,8 +14,8 @@ import { createWalk } from './walk.js';
 const COUNTER_FROM = MAX_MESSAGE - 200;
 // Tekrar denemenin işe yaramayacağı durumlar.
 const FINAL = {
-  user_limit: 'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.',
-  site_limit: 'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.',
+  user_limit: 'Bugünlük hakkın bitti. Saat {0} olunca yenilenir. Kara delik videosu yine de yapabilirsin.',
+  site_limit: 'Site bugünlük doldu. Saat {0} olunca yenilenir. Kara delik videosu yine de yapabilirsin.',
   unsafe: 'Bunu çizemem. Başka bir şey dene.',
   unsafe_song: 'Bunun şarkısını yapamam. Başka bir şey dene.',
   unsafe_video: 'Bunun videosunu yapamam. Başka bir şey dene.',
@@ -57,6 +57,8 @@ let style = 'auto';
 // Okunmakta olan dosya; bu sırada başka seçim yapılırsa sonucu yok sayılır.
 let reading = null;
 let attachError = '';
+// Bugün kalan hak (api.js, readQuota); bilinmiyorsa gösterilmez.
+let quota;
 
 // --- Gönderme ---
 
@@ -141,7 +143,16 @@ async function answer(chatId) {
   // Sohbet bu arada silindiyse append hiçbir şey yazmaz.
   else store.append(chatId, { content: run.text, ...reply });
   render();
+  refreshQuota();
 }
+
+async function refreshQuota() {
+  if (API_URL) quota = await readQuota();
+  renderQuota();
+}
+
+// Cloudflare hakkı gece yarısı (UTC) yeniler; saat ziyaretçinin saatine çevrilir.
+const resetTime = () => new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
 
 // --- Ekran ---
 
@@ -219,7 +230,7 @@ function renderTail(chat) {
   if (text) tail.append(messageElement({ role: 'assistant', content: text }));
   const box = element('div', 'failure');
   box.setAttribute('role', 'alert');
-  box.append(element('p', '', t(failureText(code))));
+  box.append(element('p', '', t(failureText(code), resetTime())));
   if (!FINAL[code] && API_URL) {
     const retry = element('button', 'button outline small', t('Tekrar dene'));
     retry.type = 'button';
@@ -227,6 +238,14 @@ function renderTail(chat) {
     retry.disabled = Boolean(active);
     retry.addEventListener('click', () => answer(chat.id));
     box.append(retry);
+  }
+  // Kara deliği tarayıcı çizer; hak bitince de yapılır.
+  if (code === 'user_limit' || code === 'site_limit') {
+    const hole = element('button', 'button outline small', t('Kara delik videosu yap'));
+    hole.type = 'button';
+    hole.disabled = Boolean(active);
+    hole.addEventListener('click', () => send(t('Kara delik'), { film: true }));
+    box.append(hole);
   }
   tail.append(box);
 }
@@ -282,9 +301,28 @@ function renderComposer() {
     // Uzun ipucu dar telefonda iki satır olur; kutu ona göre büyür, sonra küçülür.
     fitInput();
   }
+  renderQuota();
   const note = noteText(elsewhere).map((text) => t(text)).join(' ');
   // Aynı yazı yeniden yazılırsa ekran okuyucu her tuşta tekrar okur.
   if ($('note').textContent !== note) $('note').textContent = note;
+}
+
+// Oyundaki can barı gibi: kalan hak ve seçili işten yaklaşık kaç tane daha yapılabileceği.
+function renderQuota() {
+  $('quota').hidden = !quota || !$('counter').hidden;
+  if (!quota) return;
+  const [kind, text] = drawing
+    ? ['image', 'Kalan: {0} görsel']
+    : singing
+      ? ['song', 'Kalan: {0} şarkı']
+      : filming
+        ? ['video', 'Kalan: {0} video']
+        : ['chat', 'Kalan: {0} mesaj'];
+  const left = quota.left[kind];
+  // Görsele yetmeyen hak birkaç mesaja yetebilir; saat ancak hiçbir şey kalmayınca yazılır.
+  $('quota-text').textContent = quota.left.chat ? t(text, left ? `~${left}` : 0) : t('Yenilenme: {0}', resetTime());
+  $('quota-bar').style.width = `${Math.round(quota.share * 100)}%`;
+  $('quota').classList.toggle('low', quota.share < 0.2);
 }
 
 // Tür düğmeleri bir kez kurulur; sonra yalnızca yazıları ve seçimi değişir.
@@ -797,3 +835,4 @@ $('lang').addEventListener('click', () => {
 input.disabled = !API_URL;
 renderLang();
 render();
+refreshQuota();

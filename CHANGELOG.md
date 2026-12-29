@@ -5,6 +5,9 @@ sürümler [Semantic Versioning](https://semver.org/lang/tr/) kuralını izler.
 
 ## [Unreleased]
 
+### Eklendi
+- Yazı kutusunun altında kalan hak görünür: bugün yaklaşık kaç mesaj, görsel, şarkı ya da video daha yapılabileceği. Hak bitince yenilenme saati ve hak harcamayan kara delik videosu önerilir.
+
 ## [1.1.0] - 2026-12-29
 
 ### Eklendi

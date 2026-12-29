@@ -51,6 +51,7 @@ export async function withLimit(request, env, kind, work) {
     await release(kind);
     // 4006: Cloudflare'in günlük ücretsiz hakkı bitti.
     const quotaEnded = /\b4006\b|daily free allocation/i.test(error?.message);
+    if (quotaEnded) await limiter.close(usage[1]).catch(() => {});
     return errorResponse(quotaEnded ? 'site_limit' : 'service');
   }
 }

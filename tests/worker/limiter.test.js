@@ -95,3 +95,25 @@ it('uzun, dosyalı ve fotoğraflı mesaj haktan daha çok düşer', async () => 
   await s.release('1.2.3.4', DAY1, 26);
   expect(await spent()).toEqual([0]);
 });
+
+it('kalan hak her işe göre söylenir, sormak haktan düşmez', async () => {
+  const full = { share: 1, left: { chat: 1000, image: 69, song: 228, video: 32 } };
+  expect(await s.quota('1.2.3.4', DAY1)).toEqual(full);
+  await s.consume('1.2.3.4', DAY1, 'video');
+  await s.consume('1.2.3.4', DAY1, 155);
+  expect(await s.quota('1.2.3.4', DAY1)).toEqual({ share: 0.95, left: { chat: 950, image: 66, song: 217, video: 31 } });
+  expect(await s.quota('5.6.7.8', DAY1)).toEqual(full);
+  await spend('5.6.7.8', DAY1);
+  expect((await s.quota('5.6.7.8', DAY1)).share).toBe(0);
+  expect(await s.quota('5.6.7.8', DAY2)).toEqual(full);
+});
+
+it('site dolunca herkesin kalanı ertesi güne kadar sıfırdır', async () => {
+  await s.consume('1.2.3.4', DAY1);
+  await s.close(DAY1);
+  expect(await s.quota('5.6.7.8', DAY1)).toEqual({ share: 0, left: { chat: 0, image: 0, song: 0, video: 0 } });
+  // Dünden kalan haber bugünü kapatmaz.
+  expect((await s.quota('5.6.7.8', DAY2)).share).toBe(1);
+  await s.close(DAY1);
+  expect((await s.quota('5.6.7.8', DAY2)).share).toBe(1);
+});

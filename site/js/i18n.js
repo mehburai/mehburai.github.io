@@ -65,10 +65,17 @@ export const EN = {
   Vazgeç: 'Cancel',
 
   // Sohbet
-  'Bugünlük hakkın bitti. Yarın gel ya da uygulamayı indir.':
-    'You’ve used up your share for today. Come back tomorrow or download the app.',
-  'Site bugünlük doldu. Yarın gel ya da uygulamayı indir.':
-    'The site is full for today. Come back tomorrow or download the app.',
+  'Bugünlük hakkın bitti. Saat {0} olunca yenilenir. Kara delik videosu yine de yapabilirsin.':
+    'You’ve used up your share for today. It renews at {0}. You can still make a black hole video.',
+  'Site bugünlük doldu. Saat {0} olunca yenilenir. Kara delik videosu yine de yapabilirsin.':
+    'The site is full for today. It renews at {0}. You can still make a black hole video.',
+  'Kara delik videosu yap': 'Make a black hole video',
+  'Kara delik': 'Black hole',
+  'Kalan: {0} mesaj': 'Left: {0} messages',
+  'Kalan: {0} görsel': 'Left: {0} images',
+  'Kalan: {0} şarkı': 'Left: {0} songs',
+  'Kalan: {0} video': 'Left: {0} videos',
+  'Yenilenme: {0}': 'Renews at {0}',
   'Bunu çizemem. Başka bir şey dene.': 'I can’t draw that. Try something else.',
   'Bunun videosunu yapamam. Başka bir şey dene.': 'I can’t make a video of that. Try something else.',
   'Bunun şarkısını yapamam. Başka bir şey dene.': 'I can’t make a song about that. Try something else.',

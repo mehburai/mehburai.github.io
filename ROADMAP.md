@@ -70,3 +70,11 @@ yükleme doğrudan `main`'e yapılır). Biten fazın yanına ✅ konur.
 - ✅ Her konuda video: uzay, araçlar, doğa (`feature/any-video`)
 - ✅ Ücretsiz hakkın tamamını kullanan günlük sınırlar (`feature/full-allowance`)
 - ✅ Görsel ve video türleri, dosya türü seçimi (`feature/styles-and-formats`)
+
+## v1.2.0: Ara fazlar
+- ✅ Kalan hak göstergesi (`feature/quota-meter`)
+- Yapay zekasız uzay sahneleri: Güneş Sistemi, patlayan yıldız, solucan deliği (`feature/space-scenes`)
+- Yaptıklarım: görsel, şarkı ve videoların albümü (`feature/gallery`)
+- Müzikli video (`feature/music-video`)
+- Paylaş düğmesi (`feature/share`)
+- Ana ekrana ekleme ve çevrimdışı açılış (`feature/pwa`)

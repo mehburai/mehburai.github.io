@@ -25,6 +25,9 @@ export function chatCost(messages) {
   return COSTS.chat + Math.floor(length / 330) + photo;
 }
 
+// Sitenin dolduğunu yazan kayıt. Kişilerin anahtarı 64 harftir, karışmaz.
+const FULL = 'full';
+
 // İş adıyla ya da doğrudan tutarıyla verilir.
 const costOf = (kind) => COSTS[kind] ?? kind;
 
@@ -72,6 +75,21 @@ export class UsageLimiter extends DurableObject {
     if (this.#salt()?.day !== day) return;
     const key = await this.#userKey(ip, day);
     this.#add(day, key, -costOf(kind));
+  }
+
+  // { share: kalan pay (0-1), left: her işten yaklaşık kaç tane daha yapılabileceği }.
+  async quota(ip, now = Date.now()) {
+    const today = this.#salt()?.day ?? '';
+    const day = dayOf(now) > today ? dayOf(now) : today;
+    const key = await this.#userKey(ip, day);
+    const rest = this.#count(day, FULL) ? 0 : Math.max(0, USER_LIMIT - this.#count(day, key));
+    const left = Object.fromEntries(['chat', 'image', 'song', 'video'].map((kind) => [kind, Math.floor(rest / COSTS[kind])]));
+    return { share: rest / USER_LIMIT, left };
+  }
+
+  // Bütün sitenin hakkı bitti; yarına kadar herkesin kalanı sıfır görünür.
+  async close(now = Date.now()) {
+    if (this.#salt()?.day === dayOf(now)) this.#add(dayOf(now), FULL, 1);
   }
 
   #add(day, key, amount) {
